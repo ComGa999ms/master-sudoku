@@ -1,65 +1,186 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#070912">
     <title>Master Sudoku</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <div class="container">
-        <h1>Master Sudoku</h1>
-            <div class="difficulty-tabs">
-            <div class="difficulty-tab active" data-difficulty="easy">Easy</div>
-            <div class="difficulty-tab" data-difficulty="medium">Medium</div>
-            <div class="difficulty-tab" data-difficulty="hard">Hard</div>
-            <div class="difficulty-tab" data-difficulty="expert">Expert</div>
-            <div class="difficulty-tab" data-difficulty="master">Master</div>
-            <div class="difficulty-tab" data-difficulty="insane">Insane</div>
-        </div>
-        
-        <table class="sudoku-grid" id="grid"></table>
-        
-        <div class="control-panel">
-            <div class="stat-item">
-                <div class="stat-label">Score</div>
-                <div class="stat-value" id="score">0</div>
+    <div class="bg-orbs" aria-hidden="true">
+        <span></span>
+        <span></span>
+        <span></span>
+    </div>
+
+    <main class="app">
+        <header class="topbar">
+            <div class="brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="7.5" height="7.5" rx="2"/>
+                        <rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/>
+                        <rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/>
+                        <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor"/>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1>Master Sudoku</h1>
+                    <p>Classic logic, elevated.</p>
+                </div>
             </div>
-            <div class="stat-item">
-                <div class="stat-label">Mistakes</div>
-                <div class="stat-value" id="mistakes">0/3</div>
+            <div class="topbar-actions">
+                <button class="icon-btn" id="theme-btn" type="button" title="Toggle theme" aria-label="Toggle theme">
+                    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <circle cx="12" cy="12" r="4"/>
+                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+                    </svg>
+                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                    </svg>
+                </button>
+                <button class="primary-btn" id="new-game-btn" type="button">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+                        <path d="M21 3v6h-6"/>
+                    </svg>
+                    New Game
+                </button>
             </div>
-            <div class="stat-item">
-                <div class="stat-label">Hint</div>
-                <div class="stat-value" id="hint">0/1</div>
+        </header>
+
+        <nav class="difficulty-tabs" aria-label="Difficulty">
+            <button class="difficulty-tab active" type="button" data-difficulty="easy">Easy</button>
+            <button class="difficulty-tab" type="button" data-difficulty="medium">Medium</button>
+            <button class="difficulty-tab" type="button" data-difficulty="hard">Hard</button>
+            <button class="difficulty-tab" type="button" data-difficulty="expert">Expert</button>
+            <button class="difficulty-tab" type="button" data-difficulty="master">Master</button>
+            <button class="difficulty-tab" type="button" data-difficulty="insane">Insane</button>
+        </nav>
+
+        <section class="hud" aria-label="Game statistics">
+            <div class="stat-card">
+                <span class="stat-label">Score</span>
+                <span class="stat-value" id="score">0</span>
             </div>
-            <div class="stat-item">
-                <div class="stat-label">Time</div>
-                <div class="stat-value" id="timer">00:00</div>
+            <div class="stat-card" id="mistakes-card">
+                <span class="stat-label">Mistakes</span>
+                <span class="stat-value" id="mistakes">0/3</span>
             </div>
-        </div>
-        
-        <div class="controls">
-            <button class="control-btn" id="undo-btn">Undo</button>
-            <button class="control-btn" id="pause-btn">Pause</button>
-            <button class="control-btn" id="solution-btn">Solution</button> 
-            <button class="control-btn" id="hint-btn">Hint</button>
+            <div class="stat-card">
+                <span class="stat-label">Time</span>
+                <div class="timer-row">
+                    <span class="stat-value" id="timer">00:00</span>
+                    <button class="icon-btn small" id="pause-btn" type="button" aria-label="Pause game" title="Pause (P)">
+                        <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor">
+                            <rect x="7" y="5" width="3.5" height="14" rx="1.2"/>
+                            <rect x="13.5" y="5" width="3.5" height="14" rx="1.2"/>
+                        </svg>
+                        <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M8 5.5v13a1 1 0 0 0 1.52.85l10-6.5a1 1 0 0 0 0-1.7l-10-6.5A1 1 0 0 0 8 5.5z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <div class="progress-track" id="progress-track" role="progressbar" aria-label="Puzzle progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="progress-fill" id="progress-fill"></div>
         </div>
 
-        <div class="number-pad">
-            <button class="number-btn" data-number="1">1</button>
-            <button class="number-btn" data-number="2">2</button>
-            <button class="number-btn" data-number="3">3</button>
-            <button class="number-btn" data-number="4">4</button>
-            <button class="number-btn" data-number="5">5</button>
-            <button class="number-btn" data-number="6">6</button>
-            <button class="number-btn" data-number="7">7</button>
-            <button class="number-btn" data-number="8">8</button>
-            <button class="number-btn" data-number="9">9</button>
-            <button id="new-game-btn">New Game</button>
+        <section class="board-shell" id="board-shell" aria-label="Sudoku board">
+            <div class="sudoku-grid" id="grid" role="grid" aria-label="Sudoku grid"></div>
+            <div class="board-overlay" id="pause-overlay" hidden>
+                <div class="overlay-card">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M10 8v8M14 8v8"/>
+                    </svg>
+                    <p>Game paused</p>
+                    <button class="primary-btn" id="resume-btn" type="button">Resume</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="tools" aria-label="Game tools">
+            <button class="tool-btn" id="undo-btn" type="button" title="Undo (Ctrl+Z)">
+                <span class="tool-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 14 4 9l5-5"/>
+                        <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>
+                    </svg>
+                </span>
+                <span class="tool-label">Undo</span>
+                <span class="tool-sub">Ctrl Z</span>
+            </button>
+            <button class="tool-btn" id="erase-btn" type="button" title="Erase (Backspace)">
+                <span class="tool-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L12 21"/>
+                        <path d="M22 21H7"/>
+                        <path d="m5 11 9 9"/>
+                    </svg>
+                </span>
+                <span class="tool-label">Erase</span>
+                <span class="tool-sub">Del</span>
+            </button>
+            <button class="tool-btn" id="notes-btn" type="button" aria-pressed="false" title="Notes (N)">
+                <span class="tool-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 20h9"/>
+                        <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                    </svg>
+                </span>
+                <span class="tool-label">Notes</span>
+                <span class="tool-sub" id="notes-state">Off</span>
+            </button>
+            <button class="tool-btn" id="hint-btn" type="button" title="Hint (H)">
+                <span class="tool-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 18h6"/>
+                        <path d="M10 22h4"/>
+                        <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/>
+                    </svg>
+                </span>
+                <span class="tool-label">Hint</span>
+                <span class="tool-sub" id="hint-state">3 left</span>
+            </button>
+        </section>
+
+        <section class="number-pad" id="number-pad" aria-label="Numbers">
+            <button class="number-btn" type="button" data-number="1"><span class="num-value">1</span><span class="num-count">9</span></button>
+            <button class="number-btn" type="button" data-number="2"><span class="num-value">2</span><span class="num-count">9</span></button>
+            <button class="number-btn" type="button" data-number="3"><span class="num-value">3</span><span class="num-count">9</span></button>
+            <button class="number-btn" type="button" data-number="4"><span class="num-value">4</span><span class="num-count">9</span></button>
+            <button class="number-btn" type="button" data-number="5"><span class="num-value">5</span><span class="num-count">9</span></button>
+            <button class="number-btn" type="button" data-number="6"><span class="num-value">6</span><span class="num-count">9</span></button>
+            <button class="number-btn" type="button" data-number="7"><span class="num-value">7</span><span class="num-count">9</span></button>
+            <button class="number-btn" type="button" data-number="8"><span class="num-value">8</span><span class="num-count">9</span></button>
+            <button class="number-btn" type="button" data-number="9"><span class="num-value">9</span><span class="num-count">9</span></button>
+        </section>
+
+        <footer class="footer">
+            <p class="tip"><kbd>1</kbd>–<kbd>9</kbd> fill · <kbd>N</kbd> notes · <kbd>⌫</kbd> erase · <kbd>P</kbd> pause</p>
+            <button class="link-btn" id="solve-btn" type="button">Reveal solution</button>
+        </footer>
+    </main>
+
+    <div class="modal-backdrop" id="modal-backdrop" hidden>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <div class="modal-icon" id="modal-icon"></div>
+            <h2 class="modal-title" id="modal-title"></h2>
+            <p class="modal-text" id="modal-text"></p>
+            <div class="modal-stats" id="modal-stats" hidden></div>
+            <div class="modal-actions" id="modal-actions"></div>
         </div>
-        
     </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <canvas id="confetti-canvas" aria-hidden="true"></canvas>
 
     <script src="script.js"></script>
 </body>
