@@ -200,5 +200,5 @@ function generatePuzzleFlat(difficulty) {
     return best;
 }
 
-    window.SUDOKU_SOLVER = { DIFFICULTIES, generatePuzzleFlat, countSolutions };
+    window.SUDOKU_SOLVER = { DIFFICULTIES, generatePuzzleFlat, countSolutions, generateSolutionFlat };
 })();

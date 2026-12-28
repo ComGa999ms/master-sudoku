@@ -117,7 +117,7 @@ button:focus-visible {
 
 /* ---------- Layout ---------- */
 .app {
-    width: min(900px, 100%);
+    width: min(1040px, 100%);
     margin: 0 auto;
     padding: 0 20px 36px;
 }
@@ -872,6 +872,10 @@ button:focus-visible {
     margin: 6px auto 20px;
 }
 
+#view-gym .page-head {
+    max-width: 1000px;
+}
+
 .eyebrow {
     margin: 0 0 6px;
     font-size: 0.7rem;
@@ -898,70 +902,234 @@ button:focus-visible {
 }
 
 /* ---------- Sudoku Gym ---------- */
-.gym-filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    max-width: 760px;
+.glossary-panel {
+    max-width: 1000px;
     margin: 0 auto 18px;
-}
-
-.gym-filter {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 8px 14px;
+    padding: 18px 20px;
     border: 1px solid var(--header-border);
-    border-radius: 999px;
+    border-radius: 10px;
     background: var(--cell-bg);
-    color: var(--text);
-    font-size: 0.82rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.15s, color 0.15s, border-color 0.15s;
 }
 
-.gym-filter:hover {
-    border-color: var(--accent);
-    color: var(--accent-strong);
+.glossary-head {
+    margin-bottom: 12px;
 }
 
-.gym-filter.active {
-    background: var(--button-bg);
-    border-color: var(--button-bg);
-    color: #fff;
-}
-
-.gym-filter-count {
-    font-size: 0.66rem;
+.glossary-title {
+    margin: 0 0 4px;
+    font-size: 1.05rem;
     font-weight: 700;
-    opacity: 0.75;
+    color: var(--text-strong);
 }
 
-.gym-list {
+.glossary-lead {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+}
+
+.glossary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+}
+
+.glossary-item {
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--panel);
+}
+
+.glossary-term {
+    margin: 0 0 2px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-strong);
+}
+
+.glossary-desc {
+    margin: 0;
+    font-size: 0.74rem;
+    line-height: 1.48;
+    color: var(--text-muted);
+}
+
+.lesson-layout {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 18px;
+    max-width: 1000px;
+    margin: 0 auto;
+    align-items: start;
+}
+
+.lesson-side {
+    position: sticky;
+    top: 12px;
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+    padding: 14px;
+    border: 1px solid var(--header-border);
+    border-radius: 10px;
+    background: var(--cell-bg);
+    scrollbar-width: thin;
+}
+
+.lesson-progress {
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--header-border);
+}
+
+.lesson-progress-label {
+    display: block;
+    margin-bottom: 7px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+
+.lesson-group {
+    margin-top: 14px;
+}
+
+.lesson-group:first-of-type {
+    margin-top: 0;
+}
+
+.lesson-group-title {
+    margin: 0 0 6px;
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--number-muted);
+}
+
+.lesson-list {
     display: flex;
     flex-direction: column;
-    gap: 16px;
-    max-width: 860px;
-    margin: 0 auto;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
-.trick-card {
+.lesson-nav-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 8px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+.lesson-nav-btn:hover {
+    background: var(--panel);
+    color: var(--text-strong);
+}
+
+.lesson-nav-btn.active {
+    background: var(--accent-soft);
+    color: var(--number-color);
+    font-weight: 700;
+}
+
+.lesson-nav-index {
+    width: 18px;
+    flex-shrink: 0;
+    font-size: 0.64rem;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+
+.lesson-nav-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lesson-nav-check {
+    margin-left: auto;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--success);
+}
+
+.lesson-main {
+    min-width: 0;
+}
+
+.lesson-mobile-nav {
+    display: none;
+    margin-bottom: 12px;
+}
+
+.lesson-select-label {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+
+.lesson-select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--header-border);
+    border-radius: 8px;
+    background: var(--cell-bg);
+    color: var(--text-strong);
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+.lesson-grid {
     display: grid;
-    grid-template-columns: 250px minmax(0, 1fr);
-    gap: 22px;
+    grid-template-columns: minmax(0, 1.12fr) minmax(280px, 0.88fr);
+    gap: 18px;
+    align-items: start;
+}
+
+.lesson-card {
     padding: 20px;
     border: 1px solid var(--header-border);
     border-radius: 10px;
     background: var(--cell-bg);
 }
 
-.trick-card.no-media {
-    grid-template-columns: 1fr;
+.guided-panel {
+    position: sticky;
+    top: 12px;
+}
+
+.trick-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.lesson-number {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--text-muted);
 }
 
 .trick-media {
-    min-width: 0;
+    margin: 0 0 14px;
 }
 
 .trick-diagram {
@@ -1098,15 +1266,32 @@ button:focus-visible {
     text-align: center;
 }
 
-.trick-content {
-    min-width: 0;
+.quiz-board {
+    display: flex;
+    justify-content: center;
 }
 
-.trick-head {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 8px;
+.quiz-board .trick-diagram {
+    width: 100%;
+    max-width: 280px;
+}
+
+.quiz-board .mini-grid {
+    max-width: 280px;
+}
+
+.quiz-cell {
+    cursor: pointer;
+    transition: background-color 0.1s;
+}
+
+.quiz-cell:hover {
+    background: var(--peer-bg);
+}
+
+.mini-cell.wrong {
+    background: var(--danger-bg);
+    box-shadow: inset 0 0 0 1px var(--danger);
 }
 
 .level-pill {
@@ -1208,68 +1393,177 @@ button:focus-visible {
     color: var(--text-muted);
 }
 
-.trick-foot {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: 16px;
+.guided-title {
+    margin: 0 0 4px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--text-strong);
 }
 
-.practice-btn {
-    padding: 8px 14px;
-    border: 1px solid var(--button-bg);
+.guided-prompt {
+    margin: 0 0 12px;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--text);
+}
+
+.quiz-feedback {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--panel);
+    color: var(--text);
+    font-size: 0.8rem;
+    line-height: 1.5;
+}
+
+.quiz-feedback-title {
+    display: block;
+    margin-bottom: 2px;
+    font-weight: 700;
+    color: var(--text-strong);
+}
+
+.quiz-feedback.success {
+    background: var(--success-bg);
+}
+
+.quiz-feedback.error {
+    background: var(--danger-bg);
+}
+
+.quiz-feedback.revealed {
+    background: var(--accent-soft);
+}
+
+.quiz-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.quiz-action {
+    padding: 7px 12px;
+    border: 1px solid var(--header-border);
     border-radius: 6px;
     background: transparent;
-    color: var(--button-bg);
-    font-size: 0.8rem;
-    font-weight: 700;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 600;
     cursor: pointer;
-    transition: background-color 0.15s, color 0.15s;
+    transition: border-color 0.15s, color 0.15s;
 }
 
-.practice-btn:hover {
+.quiz-action:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent-strong);
+}
+
+.quiz-action:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.quiz-action.primary-action {
+    border-color: var(--button-bg);
     background: var(--button-bg);
     color: #fff;
 }
 
-/* ---------- Sudoku Almanac ---------- */
-.almanac-facts {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 10px;
-    max-width: 860px;
-    margin: 0 auto 18px;
+.quiz-action.primary-action:hover:not(:disabled) {
+    border-color: var(--button-hover);
+    background: var(--button-hover);
+    color: #fff;
 }
 
-.fact-card {
-    padding: 14px;
-    border: 1px solid var(--header-border);
-    border-radius: 10px;
-    background: var(--cell-bg);
+.quiz-hints {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 10px;
 }
 
-.fact-value {
-    font-size: 1.4rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
+.quiz-hint-item {
+    padding: 8px 10px;
+    border-left: 2px solid var(--accent);
+    border-radius: 0 6px 6px 0;
+    background: var(--accent-soft);
+    font-size: 0.78rem;
+    line-height: 1.48;
+    color: var(--text);
+}
+
+.quiz-hint-label {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     color: var(--number-color);
 }
 
-.fact-label {
-    margin-top: 4px;
+.quiz-all-done {
+    margin: 8px 0 0;
     font-size: 0.78rem;
     font-weight: 600;
-    line-height: 1.35;
-    color: var(--text-strong);
+    color: var(--success);
 }
 
-.fact-sub {
-    margin-top: 4px;
-    font-size: 0.7rem;
-    line-height: 1.45;
+.lesson-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.lesson-step-btn {
+    padding: 10px 16px;
+    border: 1px solid var(--header-border);
+    border-radius: 6px;
+    background: var(--cell-bg);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+}
+
+.lesson-step-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent-strong);
+}
+
+.lesson-step-btn.primary {
+    border-color: var(--button-bg);
+    background: var(--button-bg);
+    color: #fff;
+}
+
+.lesson-step-btn.primary:hover:not(:disabled) {
+    border-color: var(--button-hover);
+    background: var(--button-hover);
+    color: #fff;
+}
+
+.lesson-step-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.lesson-step-info {
+    font-size: 0.76rem;
+    font-weight: 600;
     color: var(--text-muted);
+    white-space: nowrap;
 }
 
+/* ---------- Sudoku Almanac ---------- */
 .almanac-body {
     display: flex;
     flex-direction: column;
@@ -1291,7 +1585,7 @@ button:focus-visible {
 
 .almanac-card-title {
     margin: 0 0 4px;
-    font-size: 1.2rem;
+    font-size: 1.25rem;
     font-weight: 700;
     letter-spacing: -0.015em;
     color: var(--text-strong);
@@ -1305,23 +1599,14 @@ button:focus-visible {
 }
 
 .almanac-prose p {
-    margin: 0 0 11px;
-    font-size: 0.9rem;
-    line-height: 1.72;
+    margin: 0 0 12px;
+    font-size: 0.92rem;
+    line-height: 1.78;
     color: var(--text);
 }
 
 .almanac-prose p:last-child {
     margin-bottom: 0;
-}
-
-.ref-cite {
-    margin-left: 1px;
-    font-size: 0.68rem;
-    font-weight: 700;
-    line-height: 0;
-    vertical-align: super;
-    color: var(--number-muted);
 }
 
 .variant-grid {
@@ -1391,26 +1676,28 @@ button:focus-visible {
 .reference-list {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 7px;
     margin: 0;
-    padding: 0;
-    list-style: none;
+    padding-left: 18px;
+    list-style: disc;
 }
 
 .reference-list li {
-    display: grid;
-    grid-template-columns: 34px minmax(0, 1fr);
-    gap: 6px;
     font-size: 0.8rem;
     line-height: 1.55;
     color: var(--text);
 }
 
-.ref-number {
-    padding-top: 1px;
-    font-size: 0.76rem;
-    font-weight: 700;
+.reference-list a {
     color: var(--number-color);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-decoration-color: var(--line-thin);
+    transition: color 0.15s;
+}
+
+.reference-list a:hover {
+    color: var(--accent-strong);
 }
 
 /* ---------- Modal ---------- */
@@ -1658,10 +1945,36 @@ button:focus-visible {
         font-size: 0.88rem;
     }
 
-    .trick-card {
+    .glossary-panel {
+        padding: 14px 16px;
+    }
+
+    .glossary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .lesson-layout {
         grid-template-columns: 1fr;
-        gap: 16px;
+    }
+
+    .lesson-side {
+        display: none;
+    }
+
+    .lesson-mobile-nav {
+        display: block;
+    }
+
+    .lesson-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .lesson-card {
         padding: 16px;
+    }
+
+    .guided-panel {
+        position: static;
     }
 
     .mini-grid,
@@ -1776,16 +2089,8 @@ button:focus-visible {
         font-size: 1.18rem;
     }
 
-    .almanac-facts {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-    .fact-value {
-        font-size: 1.15rem;
-    }
-
-    .fact-card {
-        padding: 11px;
+    .glossary-grid {
+        grid-template-columns: 1fr;
     }
 
     .trick-title {
@@ -1793,8 +2098,16 @@ button:focus-visible {
     }
 
     .reference-list li {
-        grid-template-columns: 28px minmax(0, 1fr);
         font-size: 0.76rem;
+    }
+
+    .lesson-step-btn {
+        padding: 8px 10px;
+        font-size: 0.76rem;
+    }
+
+    .lesson-step-info {
+        font-size: 0.68rem;
     }
 
     .mini-grid,

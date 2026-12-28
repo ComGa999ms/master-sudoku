@@ -9,8 +9,10 @@ const LANG_KEY = 'master-sudoku-lang';
 const I18N = window.SUDOKU_I18N;
 const LEVEL_LABELS = window.SUDOKU_LEVEL_LABELS;
 const GYM_TRICKS = window.SUDOKU_GYM_TRICKS;
+const GYM_GLOSSARY = window.SUDOKU_GYM_GLOSSARY;
 const ALMANAC_DATA = window.SUDOKU_ALMANAC_DATA;
 const { DIFFICULTIES, generatePuzzleFlat } = window.SUDOKU_SOLVER;
+const { generateScenario } = window.SUDOKU_GYM_GENERATOR;
 
 const ICONS = {
     trophy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>',
@@ -92,7 +94,11 @@ class SudokuGame {
         this.modalOpen = false;
         this.modalDismissible = true;
         this.currentView = 'play';
-        this.gymFilter = 'all';
+        this.quizState = this.createQuizState();
+        this.completedLessons = this.loadGymProgress();
+        this.lessonIndex = this.findFirstIncompleteLesson();
+        this.gymScenario = null;
+        this.scenarioLessonId = null;
 
         const savedLang = storageGet(LANG_KEY);
         this.lang = savedLang === 'en' || savedLang === 'vi' ? savedLang : 'vi';
@@ -144,10 +150,11 @@ class SudokuGame {
         this.views = Array.from(document.querySelectorAll('.page-view'));
         this.langBtns = Array.from(document.querySelectorAll('.lang-btn'));
         this.gymLead = document.getElementById('gym-lead');
-        this.gymFilters = document.getElementById('gym-filters');
-        this.gymList = document.getElementById('gym-list');
-        this.almanacLead = document.getElementById('almanac-lead');
-        this.almanacFacts = document.getElementById('almanac-facts');
+        this.gymGlossary = document.getElementById('gym-glossary');
+        this.lessonSide = document.getElementById('lesson-side');
+        this.lessonMobileNav = document.getElementById('lesson-mobile-nav');
+        this.lessonStage = document.getElementById('lesson-stage');
+        this.lessonControls = document.getElementById('lesson-controls');
         this.almanacBody = document.getElementById('almanac-body');
         this.tipEl = document.getElementById('tip-text');
     }
@@ -290,75 +297,311 @@ class SudokuGame {
         window.scrollTo({ top: 0, behavior: 'auto' });
     }
 
-    renderGym() {
-        if (!this.gymList || !this.gymFilters) return;
-        this.gymLead.textContent = this.t('gymLead');
-        const levels = ['all', 'basic', 'intermediate', 'advanced'];
-        if (!levels.includes(this.gymFilter)) this.gymFilter = 'all';
-        const counts = { all: GYM_TRICKS.length };
-        levels.slice(1).forEach(level => {
-            counts[level] = GYM_TRICKS.filter(trick => trick.level === level).length;
-        });
-        this.gymFilters.innerHTML = levels.map(level => {
-            const label = level === 'all' ? 'All' : LEVEL_LABELS[level];
-            const active = this.gymFilter === level;
-            return `<button class="gym-filter${active ? ' active' : ''}" type="button" role="tab" aria-selected="${active}" data-level="${level}">${label}<span class="gym-filter-count">${counts[level]}</span></button>`;
-        }).join('');
-
-        const tricks = this.gymFilter === 'all'
-            ? GYM_TRICKS
-            : GYM_TRICKS.filter(trick => trick.level === this.gymFilter);
-        this.gymList.innerHTML = tricks.map(trick => this.renderTrickCard(trick)).join('');
+    /* ---------- Sudoku Gym lessons ---------- */
+    createQuizState() {
+        return { solved: false, revealed: false, wrong: [], hintStep: 0 };
     }
 
-    renderTrickCard(trick) {
+    ensureGymScenario() {
+        const trick = this.getCurrentLesson();
+        if (!trick) return;
+        if (!this.gymScenario || this.scenarioLessonId !== trick.id) {
+            this.gymScenario = generateScenario(trick.id);
+            this.scenarioLessonId = trick.id;
+        }
+    }
+
+    newGymScenario() {
+        const trick = this.getCurrentLesson();
+        if (!trick) return;
+        this.gymScenario = generateScenario(trick.id);
+        this.scenarioLessonId = trick.id;
+        this.quizState = this.createQuizState();
+        this.renderGym();
+    }
+
+    showGymHint() {
+        if (!this.gymScenario || this.quizState.solved || this.quizState.revealed) return;
+        const hints = this.gymScenario.hints || [];
+        if (this.quizState.hintStep < hints.length) {
+            this.quizState.hintStep += 1;
+        } else {
+            this.quizState.revealed = true;
+            this.quizState.wrong = [];
+        }
+        this.renderGym();
+    }
+
+    loadGymProgress() {
+        const raw = storageGet('master-sudoku-gym-progress-v1');
+        if (!raw) return new Set();
+        try {
+            const parsed = JSON.parse(raw);
+            if (!Array.isArray(parsed)) return new Set();
+            const validIds = new Set(GYM_TRICKS.map(trick => trick.id));
+            return new Set(parsed.filter(id => validIds.has(id)));
+        } catch (error) {
+            return new Set();
+        }
+    }
+
+    saveGymProgress() {
+        storageSet('master-sudoku-gym-progress-v1', JSON.stringify(Array.from(this.completedLessons)));
+    }
+
+    findFirstIncompleteLesson() {
+        const index = GYM_TRICKS.findIndex(trick => !this.completedLessons.has(trick.id));
+        return index === -1 ? 0 : index;
+    }
+
+    getCurrentLesson() {
+        return GYM_TRICKS[this.lessonIndex] || GYM_TRICKS[0];
+    }
+
+    openLesson(lessonId) {
+        const found = GYM_TRICKS.findIndex(trick => trick.id === lessonId);
+        if (found === -1 || found === this.lessonIndex) return;
+        this.lessonIndex = found;
+        this.gymScenario = null;
+        this.scenarioLessonId = null;
+        this.quizState = this.createQuizState();
+        this.renderGym();
+    }
+
+    goToLesson(index) {
+        const clamped = Math.max(0, Math.min(GYM_TRICKS.length - 1, index));
+        if (clamped === this.lessonIndex) return;
+        this.lessonIndex = clamped;
+        this.gymScenario = null;
+        this.scenarioLessonId = null;
+        this.quizState = this.createQuizState();
+        this.renderGym();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    handleQuizClick(cellKey) {
+        const trick = this.getCurrentLesson();
+        const scenario = this.gymScenario;
+        if (!trick || !scenario) return;
+        if (this.quizState.solved || this.quizState.revealed) return;
+        const answers = scenario.answers || [];
+        if (answers.includes(cellKey)) {
+            this.quizState.solved = true;
+            this.quizState.revealed = false;
+            this.quizState.wrong = [];
+            this.completedLessons.add(trick.id);
+            this.saveGymProgress();
+        } else {
+            this.quizState.wrong = [cellKey];
+        }
+        this.renderGym();
+    }
+
+    revealQuiz() {
+        if (this.quizState.solved) return;
+        this.quizState.revealed = true;
+        this.quizState.wrong = [];
+        this.renderGym();
+    }
+
+    renderGlossary() {
+        if (!this.gymGlossary) return;
+        const items = GYM_GLOSSARY.map(item => `<div class="glossary-item">
+            <h4 class="glossary-term">${escapeHtml(item.term)}</h4>
+            <p class="glossary-desc">${escapeHtml(this.pickLang(item.desc))}</p>
+        </div>`).join('');
+        this.gymGlossary.innerHTML = `<div class="glossary-head">
+            <h3 class="glossary-title">Glossary</h3>
+            <p class="glossary-lead">${escapeHtml(this.t('glossaryLead'))}</p>
+        </div>
+        <div class="glossary-grid">${items}</div>`;
+    }
+
+    renderLessonNav() {
+        if (!this.lessonSide) return;
+        const levels = ['basic', 'intermediate', 'advanced'];
+        const total = GYM_TRICKS.length;
+        const doneCount = GYM_TRICKS.filter(trick => this.completedLessons.has(trick.id)).length;
+        const progressHtml = `<div class="lesson-progress">
+            <div class="lesson-progress-label">${doneCount} / ${total} ${escapeHtml(this.t('completedLabel'))}</div>
+            <div class="progress-track"><div class="progress-fill" style="width: ${total ? Math.round((doneCount / total) * 100) : 0}%"></div></div>
+        </div>`;
+
+        const groupsHtml = levels.map(level => {
+            const items = GYM_TRICKS
+                .map((trick, index) => ({ trick, index }))
+                .filter(item => item.trick.level === level);
+            if (!items.length) return '';
+            const list = items.map(({ trick, index }) => {
+                const active = index === this.lessonIndex;
+                const done = this.completedLessons.has(trick.id);
+                return `<li><button class="lesson-nav-btn${active ? ' active' : ''}${done ? ' done' : ''}" type="button" data-lesson-id="${escapeHtml(trick.id)}">
+                    <span class="lesson-nav-index">${index + 1}</span>
+                    <span class="lesson-nav-name">${escapeHtml(trick.title)}</span>
+                    <span class="lesson-nav-check" aria-hidden="true">${done ? '✓' : ''}</span>
+                </button></li>`;
+            }).join('');
+            return `<div class="lesson-group">
+                <h4 class="lesson-group-title">${escapeHtml(LEVEL_LABELS[level] || level)}</h4>
+                <ul class="lesson-list">${list}</ul>
+            </div>`;
+        }).join('');
+        this.lessonSide.innerHTML = progressHtml + groupsHtml;
+
+        if (this.lessonMobileNav) {
+            const options = levels.map(level => {
+                const items = GYM_TRICKS
+                    .map((trick, index) => ({ trick, index }))
+                    .filter(item => item.trick.level === level);
+                if (!items.length) return '';
+                const optionList = items.map(({ trick, index }) => {
+                    const done = this.completedLessons.has(trick.id);
+                    return `<option value="${escapeHtml(trick.id)}"${index === this.lessonIndex ? ' selected' : ''}>${index + 1}. ${escapeHtml(trick.title)}${done ? ' ✓' : ''}</option>`;
+                }).join('');
+                return `<optgroup label="${escapeHtml(LEVEL_LABELS[level] || level)}">${optionList}</optgroup>`;
+            }).join('');
+            this.lessonMobileNav.innerHTML = `<label class="lesson-select-label" for="lesson-select">Lesson ${this.lessonIndex + 1} / ${total}</label>
+                <select id="lesson-select" class="lesson-select">${options}</select>`;
+        }
+    }
+
+    renderLessonTheory(trick, index) {
         const subtitle = this.pickLang(trick.subtitle);
         const how = this.pickLang(trick.how);
         const steps = this.pickLang(trick.steps) || [];
         const notes = this.pickLang(trick.notes) || [];
-        const practiceKey = DIFFICULTIES[trick.practice] ? trick.practice : 'easy';
-        const practiceMeta = DIFFICULTIES[practiceKey];
-        const mediaHtml = trick.diagram ? `<div class="trick-media">${this.renderDiagram(trick.diagram)}</div>` : '';
+        const mediaHtml = trick.diagram
+            ? `<div class="trick-media">${this.renderDiagram(trick.diagram)}</div>`
+            : '';
         const stepsHtml = steps.length
             ? `<div class="trick-block"><h4 class="trick-block-title">${escapeHtml(trick.stepsHeading || 'How to spot')}</h4><ol class="trick-list">${steps.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ol></div>`
             : '';
         const notesHtml = notes.length
             ? `<div class="trick-block trick-notes"><h4 class="trick-block-title">${escapeHtml(trick.notesHeading || 'Notes')}</h4><ul class="trick-list">${notes.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul></div>`
             : '';
-        return `<article class="trick-card level-${trick.level}${trick.diagram ? '' : ' no-media'}">
-            ${mediaHtml}
-            <div class="trick-content">
-                <div class="trick-head"><span class="level-pill ${trick.level}">${escapeHtml(LEVEL_LABELS[trick.level] || trick.level)}</span></div>
-                <h3 class="trick-title">${escapeHtml(trick.title)}</h3>
-                <p class="trick-subtitle">${escapeHtml(subtitle)}</p>
-                <div class="trick-block"><h4 class="trick-block-title">${escapeHtml(trick.howHeading || 'How it works')}</h4><p class="trick-text">${escapeHtml(how)}</p></div>
-                ${stepsHtml}
-                ${notesHtml}
-                <div class="trick-foot">
-                    <button class="practice-btn" type="button" data-difficulty="${practiceKey}">${escapeHtml(this.t('practice'))} · ${escapeHtml(practiceMeta.label)}</button>
-                </div>
+        return `<article class="lesson-card theory-panel">
+            <div class="trick-head">
+                <span class="level-pill ${trick.level}">${escapeHtml(LEVEL_LABELS[trick.level] || trick.level)}</span>
+                <span class="lesson-number">Lesson ${index + 1} / ${GYM_TRICKS.length}</span>
             </div>
+            <h3 class="trick-title">${escapeHtml(trick.title)}</h3>
+            <p class="trick-subtitle">${escapeHtml(subtitle)}</p>
+            ${mediaHtml}
+            <div class="trick-block"><h4 class="trick-block-title">${escapeHtml(trick.howHeading || 'How it works')}</h4><p class="trick-text">${escapeHtml(how)}</p></div>
+            ${stepsHtml}
+            ${notesHtml}
         </article>`;
     }
 
-    renderDiagram(diagram) {
+    renderLessonGuided(trick) {
+        const scenario = this.gymScenario || generateScenario(trick.id);
+        const boardSpec = scenario.board;
+        const state = this.quizState;
+        const boardHtml = boardSpec
+            ? this.renderDiagram(boardSpec, {
+                plain: true,
+                answers: scenario.answers || [],
+                wrong: state.wrong || [],
+                solved: state.solved,
+                revealed: state.revealed,
+                revealValues: scenario.revealValues || {},
+            })
+            : '';
+        const hints = scenario.hints || [];
+        const shownHints = hints.slice(0, state.hintStep || 0);
+        const hintsHtml = shownHints.length
+            ? `<div class="quiz-hints">${shownHints.map((hint, idx) => `<div class="quiz-hint-item">
+                <span class="quiz-hint-label">${escapeHtml(this.t('hintTitle', { n: idx + 1 }))}</span>
+                <span class="quiz-hint-text">${escapeHtml(this.pickLang(hint))}</span>
+            </div>`).join('')}</div>`
+            : '';
+        let feedbackClass = '';
+        let feedbackHtml = `<span class="quiz-feedback-title">${escapeHtml(this.t('quizChoose'))}</span>`;
+        if (state.solved) {
+            feedbackClass = ' success';
+            feedbackHtml = `<span class="quiz-feedback-title">${escapeHtml(this.t('quizCorrect'))}</span>${escapeHtml(this.pickLang(scenario.explain))}`;
+            if (this.lessonIndex === GYM_TRICKS.length - 1) {
+                feedbackHtml += `<p class="quiz-all-done">${escapeHtml(this.t('allDone'))}</p>`;
+            }
+        } else if (state.revealed) {
+            feedbackClass = ' revealed';
+            feedbackHtml = `<span class="quiz-feedback-title">${escapeHtml(this.t('quizRevealed'))}</span>${escapeHtml(this.pickLang(scenario.explain))}`;
+        } else if (state.wrong && state.wrong.length) {
+            feedbackClass = ' error';
+            feedbackHtml = `<span class="quiz-feedback-title">${escapeHtml(this.t('quizWrong'))}</span>`;
+        }
+        const locked = state.solved || state.revealed;
+        const nextAction = state.solved && this.lessonIndex < GYM_TRICKS.length - 1
+            ? `<button class="quiz-action primary-action" type="button" data-action="next">${escapeHtml(this.t('nextLesson'))} →</button>`
+            : '';
+        return `<aside class="lesson-card guided-panel">
+            <div class="trick-head"><span class="level-pill ${trick.level}">Guided Play</span></div>
+            <h3 class="guided-title">Guided Play</h3>
+            <p class="guided-prompt">${escapeHtml(this.pickLang(scenario.prompt))}</p>
+            <div class="quiz-board">${boardHtml}</div>
+            ${hintsHtml}
+            <div class="quiz-feedback${feedbackClass}" role="status" aria-live="polite">${feedbackHtml}</div>
+            <div class="quiz-actions">
+                <button class="quiz-action" type="button" data-action="hint"${locked ? ' disabled' : ''}>${escapeHtml(this.t('hintAction'))}</button>
+                <button class="quiz-action" type="button" data-action="reveal"${locked ? ' disabled' : ''}>${escapeHtml(this.t('showAnswer'))}</button>
+                <button class="quiz-action" type="button" data-action="new">${escapeHtml(this.t('newScenario'))}</button>
+                ${nextAction}
+            </div>
+        </aside>`;
+    }
+
+    renderLessonControls() {
+        if (!this.lessonControls) return;
+        const total = GYM_TRICKS.length;
+        const index = this.lessonIndex;
+        this.lessonControls.innerHTML = `<button class="lesson-step-btn" type="button" data-step="-1"${index === 0 ? ' disabled' : ''}>← ${escapeHtml(this.t('prevLesson'))}</button>
+            <span class="lesson-step-info">Lesson ${index + 1} / ${total}</span>
+            <button class="lesson-step-btn primary" type="button" data-step="1"${index === total - 1 ? ' disabled' : ''}>${escapeHtml(this.t('nextLesson'))} →</button>`;
+    }
+
+    renderGym() {
+        if (!this.lessonStage || !this.lessonSide || !GYM_TRICKS.length) return;
+        if (this.lessonIndex < 0 || this.lessonIndex >= GYM_TRICKS.length) this.lessonIndex = 0;
+        this.ensureGymScenario();
+        const trick = this.getCurrentLesson();
+        this.gymLead.textContent = this.t('gymLead');
+        this.renderGlossary();
+        this.renderLessonNav();
+        this.lessonStage.innerHTML = this.renderLessonTheory(trick, this.lessonIndex) + this.renderLessonGuided(trick);
+        this.renderLessonControls();
+    }
+
+    renderDiagram(diagram, options = {}) {
+        const plain = Boolean(options.plain);
         const values = diagram.values || {};
         const notes = diagram.notes || {};
         const hot = new Set(diagram.hot || []);
         const tint = new Set(diagram.tint || []);
         const warm = new Set(diagram.warm || []);
+        const answers = new Set(options.answers || []);
+        const wrong = new Set(options.wrong || []);
+        const revealValues = options.revealValues || {};
+        const showAnswer = plain && (options.solved || options.revealed);
         let cells = '';
 
         for (let r = 0; r < 9; r++) {
             for (let c = 0; c < 9; c++) {
                 const key = `${r},${c}`;
                 const classes = ['mini-cell'];
-                if (tint.has(key)) classes.push('tint');
-                if (warm.has(key)) classes.push('warm');
-                if (hot.has(key)) classes.push('hot');
+                if (plain) {
+                    classes.push('quiz-cell');
+                    if (showAnswer && answers.has(key)) classes.push('hot');
+                    if (wrong.has(key)) classes.push('wrong');
+                } else {
+                    if (tint.has(key)) classes.push('tint');
+                    if (warm.has(key)) classes.push('warm');
+                    if (hot.has(key)) classes.push('hot');
+                }
                 let inner = '';
                 if (values[key] !== undefined) {
                     inner = `<span class="mini-digit">${escapeHtml(String(values[key]))}</span>`;
+                } else if (plain && showAnswer && revealValues[key] !== undefined) {
+                    inner = `<span class="mini-digit">${escapeHtml(String(revealValues[key]))}</span>`;
                 } else if (notes[key]) {
                     const spec = typeof notes[key] === 'string'
                         ? { digits: notes[key], hot: '', elim: '' }
@@ -371,39 +614,30 @@ class SudokuGame {
                         const ch = String(value);
                         const cls = ['mini-note'];
                         if (digits.includes(ch)) cls.push('shown');
-                        if (hotDigits.includes(ch)) cls.push('note-hot');
-                        if (elimDigits.includes(ch)) cls.push('note-elim');
+                        if (!plain && hotDigits.includes(ch)) cls.push('note-hot');
+                        if (!plain && elimDigits.includes(ch)) cls.push('note-elim');
                         noteHtml += `<span class="${cls.join(' ')}">${value}</span>`;
                     }
                     noteHtml += '</span>';
                     inner = noteHtml;
                 }
-                cells += `<div class="${classes.join(' ')}">${inner}</div>`;
+                const dataAttr = plain ? ` data-cell="${key}"` : '';
+                cells += `<div class="${classes.join(' ')}"${dataAttr}>${inner}</div>`;
             }
         }
 
-        const caption = diagram.caption
+        const caption = !plain && diagram.caption
             ? `<p class="mini-caption">${escapeHtml(this.pickLang(diagram.caption))}</p>`
             : '';
-        return `<figure class="trick-diagram"><div class="mini-grid" aria-hidden="true">${cells}</div>${caption}</figure>`;
-    }
-
-    formatCited(text) {
-        return escapeHtml(text).replace(/\[(\d+)\]/g, '<sup class="ref-cite">[$1]</sup>');
+        const aria = plain ? '' : ' aria-hidden="true"';
+        return `<figure class="trick-diagram"><div class="mini-grid${plain ? ' quiz-grid' : ''}"${aria}>${cells}</div>${caption}</figure>`;
     }
 
     renderAlmanac() {
-        if (!this.almanacBody || !this.almanacFacts) return;
-        this.almanacLead.textContent = this.t('almanacLead');
-        this.almanacFacts.innerHTML = ALMANAC_DATA.facts.map(fact => `<div class="fact-card">
-            <div class="fact-value">${escapeHtml(this.pickLang(fact.value))}</div>
-            <div class="fact-label">${escapeHtml(this.pickLang(fact.label))}</div>
-            <div class="fact-sub">${escapeHtml(this.pickLang(fact.sub))}</div>
-        </div>`).join('');
-
+        if (!this.almanacBody) return;
         const sectionsHtml = ALMANAC_DATA.sections.map(section => {
             const paragraphs = (this.pickLang(section.paragraphs) || [])
-                .map(paragraph => `<p>${this.formatCited(paragraph)}</p>`)
+                .map(paragraph => `<p>${escapeHtml(paragraph)}</p>`)
                 .join('');
             const kicker = this.pickLang(section.kicker);
             const variantsHtml = section.variants
@@ -423,10 +657,10 @@ class SudokuGame {
 
         const timelineHtml = ALMANAC_DATA.timeline.map(item => `<li class="timeline-item">
             <span class="timeline-year">${escapeHtml(item.year)}</span>
-            <span class="timeline-text">${this.formatCited(this.pickLang(item.text))}</span>
+            <span class="timeline-text">${escapeHtml(this.pickLang(item.text))}</span>
         </li>`).join('');
 
-        const referencesHtml = ALMANAC_DATA.references.map((ref, index) => `<li><span class="ref-number">[${index + 1}]</span> ${escapeHtml(ref)}</li>`).join('');
+        const referencesHtml = ALMANAC_DATA.references.map(ref => `<li><a href="${escapeHtml(ref.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(ref.text)}</a></li>`).join('');
 
         this.almanacBody.innerHTML = `${sectionsHtml}
             <article class="almanac-card">
@@ -438,7 +672,7 @@ class SudokuGame {
                     <h3 class="almanac-card-title">${escapeHtml(ALMANAC_DATA.referencesTitle)}</h3>
                     <p class="almanac-kicker">${escapeHtml(this.pickLang(ALMANAC_DATA.referencesNote))}</p>
                 </div>
-                <ol class="reference-list">${referencesHtml}</ol>
+                <ul class="reference-list">${referencesHtml}</ul>
             </article>`;
     }
 
@@ -487,20 +721,36 @@ class SudokuGame {
             btn.addEventListener('click', () => this.setLanguage(btn.dataset.lang));
         });
 
-        this.gymFilters.addEventListener('click', event => {
-            const btn = event.target.closest('.gym-filter');
+        this.lessonSide.addEventListener('click', event => {
+            const btn = event.target.closest('.lesson-nav-btn');
             if (!btn) return;
-            this.gymFilter = btn.dataset.level || 'all';
-            this.renderGym();
+            this.openLesson(btn.dataset.lessonId);
         });
 
-        this.gymList.addEventListener('click', event => {
-            const btn = event.target.closest('.practice-btn');
-            if (!btn) return;
-            const requested = btn.dataset.difficulty;
-            this.difficulty = DIFFICULTIES[requested] ? requested : 'easy';
-            this.switchView('play');
-            this.newGame();
+        this.lessonMobileNav.addEventListener('change', event => {
+            const select = event.target.closest('#lesson-select');
+            if (!select) return;
+            this.openLesson(select.value);
+        });
+
+        this.lessonStage.addEventListener('click', event => {
+            const cell = event.target.closest('.quiz-cell');
+            if (cell) {
+                this.handleQuizClick(cell.dataset.cell);
+                return;
+            }
+            const action = event.target.closest('.quiz-action');
+            if (!action || action.disabled) return;
+            if (action.dataset.action === 'hint') this.showGymHint();
+            if (action.dataset.action === 'reveal') this.revealQuiz();
+            if (action.dataset.action === 'new') this.newGymScenario();
+            if (action.dataset.action === 'next') this.goToLesson(this.lessonIndex + 1);
+        });
+
+        this.lessonControls.addEventListener('click', event => {
+            const btn = event.target.closest('.lesson-step-btn');
+            if (!btn || btn.disabled) return;
+            this.goToLesson(this.lessonIndex + Number(btn.dataset.step));
         });
 
         document.addEventListener('keydown', event => this.handleKeydown(event));

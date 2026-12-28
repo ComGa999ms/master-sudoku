@@ -47,7 +47,6 @@
                     'Start with Easy and climb gradually: Medium, Hard, Expert, Master, Insane.',
                 ],
             },
-            practice: 'easy',
         },
         {
             id: 'naked-single',
@@ -95,7 +94,6 @@
                     en: 'The center cell has only candidate 7 — place 7 there.',
                 },
             },
-            practice: 'easy',
         },
         {
             id: 'hidden-single',
@@ -150,7 +148,6 @@
                     en: 'In row 5, digit 7 can only go in column 7 — a Hidden Single.',
                 },
             },
-            practice: 'easy',
         },
         {
             id: 'cross-hatching',
@@ -199,7 +196,6 @@
                     en: 'Existing 7s (amber) block row 1, row 3, column 4, and column 6; the only cell left in the top-middle box is (row 2, column 5).',
                 },
             },
-            practice: 'easy',
         },
         {
             id: 'pencil-marks',
@@ -248,7 +244,6 @@
                     en: 'A cell can have many candidates; record them with Notes instead of guessing.',
                 },
             },
-            practice: 'medium',
         },
         {
             id: 'naked-pair',
@@ -301,7 +296,6 @@
                     en: 'Cells (5,2) and (5,6) hold only {3,8} (blue); remove 3 and 8 from other cells in row 5 (red strikethrough).',
                 },
             },
-            practice: 'medium',
         },
         {
             id: 'hidden-pair',
@@ -357,7 +351,6 @@
                     en: 'Digits 4 and 7 appear only in cells (5,2) and (5,7) of row 5; remove other candidates from those two cells (red).',
                 },
             },
-            practice: 'medium',
         },
         {
             id: 'naked-triple',
@@ -413,7 +406,6 @@
                     en: 'Cells (5,3), (5,5), and (5,7) use only digits 2, 5, 9 (blue); remove 2, 5, 9 from other cells in row 5 (red).',
                 },
             },
-            practice: 'hard',
         },
         {
             id: 'pointing-pair',
@@ -468,7 +460,6 @@
                     en: 'In the top-left box, digit 6 lies only in row 2 (blue cells); remove 6 from the rest of row 2 (red strikethrough).',
                 },
             },
-            practice: 'medium',
         },
         {
             id: 'claiming',
@@ -521,7 +512,6 @@
                     en: 'In row 5, every 9 candidate lies inside the center box (blue cells); remove 9 from other cells of the center box (red).',
                 },
             },
-            practice: 'hard',
         },
         {
             id: 'x-wing',
@@ -578,7 +568,6 @@
                     en: 'Digit 5 in rows 2 and 6 lies only in columns 3 and 7 (four blue corners); remove 5 from other cells in those columns (red).',
                 },
             },
-            practice: 'expert',
         },
         {
             id: 'swordfish',
@@ -639,7 +628,6 @@
                     en: 'Digit 4 in rows 2, 5, and 8 lies only in columns 2, 5, and 8 (blue cells); remove 4 from other cells in those columns (red).',
                 },
             },
-            practice: 'expert',
         },
         {
             id: 'xy-wing',
@@ -694,7 +682,6 @@
                     en: 'Pivot {1,2} (amber) links pincers {1,3} and {2,3} (blue). Cell (3,7) sees both pincers and cannot be 3 — eliminate 3.',
                 },
             },
-            practice: 'expert',
         },
         {
             id: 'xyz-wing',
@@ -751,7 +738,6 @@
                     en: 'Pivot {1,2,3} and pincers {1,3}, {2,3} share the center box; other cells in the box see all three, so 3 is eliminated (red).',
                 },
             },
-            practice: 'expert',
         },
         {
             id: 'simple-coloring',
@@ -810,7 +796,6 @@
                     en: 'Strong-link chain coloured alternately blue/amber. Cell (5,2) sees blue (2,2) in its column and amber (6,3) in its box — so it cannot be 7.',
                 },
             },
-            practice: 'master',
         },
         {
             id: 'unique-rectangle',
@@ -865,9 +850,23 @@
                     en: 'Three corners hold only {4,8}; the fourth (amber) has extra candidates. If it were 4 or 8, the four cells would form a deadly rectangle — so remove 4 and 8 from it.',
                 },
             },
-            practice: 'master',
         },
     ];
 
+
+    const GYM_GLOSSARY = [
+        { term: 'Unit', desc: { vi: 'Một hàng, một cột hoặc một khối 3×3. Mỗi đơn vị phải chứa đủ các số 1–9.', en: 'One row, one column, or one 3×3 box. Every unit must contain digits 1–9.' } },
+        { term: 'Peer', desc: { vi: 'Các ô cùng hàng, cùng cột hoặc cùng khối với một ô — chúng không được trùng số.', en: 'Cells sharing a row, column, or box with a given cell — they cannot contain the same digit.' } },
+        { term: 'Candidate', desc: { vi: 'Một số có thể điền vào ô mà chưa vi phạm luật Sudoku.', en: 'A digit that could legally go into a cell without breaking Sudoku rules.' } },
+        { term: 'Notes', desc: { vi: 'Ghi chú ứng viên vào ô (bật bằng phím N hoặc nút Notes).', en: 'Pencil marks for candidates inside a cell (toggle with N or the Notes button).' } },
+        { term: 'Elimination', desc: { vi: 'Loại một ứng viên khỏi ô khi có lý do logic.', en: 'Removing a candidate from a cell based on a logical deduction.' } },
+        { term: 'Strong Link', desc: { vi: 'Hai ô là hai chỗ duy nhất của một số trong một đơn vị: một ô sai thì ô kia chắc chắn đúng.', en: 'Two cells are the only places for a digit in a unit: if one is false, the other must be true.' } },
+        { term: 'Weak Link', desc: { vi: 'Hai ô cùng chứa một ứng viên trong một đơn vị: chúng không thể cùng đúng.', en: 'Two cells share a candidate in one unit: they cannot both be true.' } },
+        { term: 'Pivot & Pincer', desc: { vi: 'Trong XY-Wing/XYZ-Wing: pivot là ô trung tâm, pincer là hai ô cánh nối với pivot.', en: 'In XY-Wing/XYZ-Wing: the pivot is the central cell, and the pincers are the two wings linked to it.' } },
+        { term: 'Fish & Wing', desc: { vi: 'Tên gọi các họ mẫu nâng cao: X-Wing, Swordfish (fish) và XY-Wing, XYZ-Wing (wing).', en: 'Family names for advanced patterns: X-Wing and Swordfish are fish; XY-Wing and XYZ-Wing are wings.' } },
+        { term: 'Given / Clue', desc: { vi: 'Số cho sẵn trong đề và không thể sửa.', en: 'A digit provided in the starting puzzle; it cannot be changed.' } },
+    ];
+
     window.SUDOKU_GYM_TRICKS = GYM_TRICKS;
+    window.SUDOKU_GYM_GLOSSARY = GYM_GLOSSARY;
 })();

@@ -7,8 +7,8 @@ A browser-based **9×9 Sudoku** app with a clean Sudoku.com-inspired interface, 
 The app has three sections:
 
 - **Play** — a complete 9×9 Sudoku game with uniquely solvable puzzles, notes, hints, timer, scoring, and progress saving.
-- **Sudoku Gym** — 16 guides and solving techniques grouped into Basic, Intermediate, and Advanced, each with an illustrative 9×9 board, how it works, how to spot it, practical notes, and a practice button.
-- **Sudoku Almanac** — cited notes on Sudoku history, mathematics, computer science, variants, a timeline, and a formal reference list.
+- **Sudoku Gym** — 16 interactive lessons grouped into Basic, Intermediate, and Advanced. Each lesson places theory on one side and a dynamically generated practice scenario on the other, with unlimited progressive hints and saved progress.
+- **Sudoku Almanac** — a blog-style reference covering Sudoku history, mathematics, computer science, variants, a timeline, and linked sources for further reading.
 
 ## Gameplay Features
 
@@ -23,7 +23,7 @@ The app has three sections:
 
 ## Sudoku Gym
 
-Techniques are graded into three tiers:
+Lessons are graded into three tiers:
 
 | Level | Techniques |
 |---|---|
@@ -31,31 +31,26 @@ Techniques are graded into three tiers:
 | **Intermediate** | Naked Pair, Hidden Pair, Naked Triple, Pointing Pair & Triple, Box-Line Reduction (Claiming) |
 | **Advanced** | X-Wing, Swordfish, XY-Wing, XYZ-Wing, Simple Coloring, Unique Rectangle |
 
-Every card includes:
+Gym features:
 
-- Level badge and short description.
-- Mini 9×9 diagram highlighting the pattern, candidates, and eliminations.
-- **How it works**, **How to spot**, and **Notes** sections.
-- A **Practice** button that starts a new game at a matching difficulty.
+- **Glossary** at the top explaining recurring terms (Unit, Peer, Candidate, Notes, Elimination, Strong/Weak Link, Pivot & Pincer, Fish & Wing, Given/Clue).
+- Lesson sidebar grouped by level, completion checkmarks, and saved progress.
+- Mobile-friendly lesson selector.
+- **Theory panel** with an illustrative 9×9 diagram, **How it works**, **How to spot**, and **Notes**.
+- **Guided Play panel** with a freshly generated 9×9 scenario for every lesson (randomized digits, positions, and board symmetries), clickable answer cells, instant feedback, and **New scenario** to regenerate unlimited practice.
+- **Unlimited progressive hints**: the Hint button reveals one teaching hint at a time, then the full explanation; there is no hint counter in the Gym.
+- **Previous lesson** / **Next lesson** controls and a primary **Next lesson** button after solving, so learners can move continuously from one lesson to the next without leaving the Gym.
 
 ## Sudoku Almanac
 
-The Almanac is a bilingual reference page with inline numeric citations:
+The Almanac is written as an engaging blog page:
 
 - **Origins** — Latin squares, Number Place, Nikoli, Wayne Gould, and the global Sudoku boom.
 - **Mathematics** — counting valid grids, symmetry classes, the 17-clue minimum proof, and difficulty metrics.
 - **Computer Science** — NP-completeness, ASP-completeness, Exact Cover, Dancing Links, and puzzle generation.
-- **Variants** — a list of popular rule and geometry variants such as Mini, X-Sudoku, Killer, Jigsaw, Odd-Even, Greater Than, Consecutive, Arrow, Thermo, XV, Anti-Knight, Anti-King, Windoku, Samurai, Wordoku, and Non-Consecutive.
+- **Variants** — Mini, X-Sudoku, Killer, Jigsaw, Odd-Even, Greater Than, Consecutive, Arrow, Thermo, XV, Anti-Knight, Anti-King, Windoku, Samurai, Wordoku, and Non-Consecutive.
 - **Timeline** — key milestones from 1783 to 2014.
-- **References** — journal papers, books, and press articles (no ordinary website links).
-
-Quick facts highlighted in the page:
-
-- 81 cells on a 9×9 board.
-- 6,670,903,752,021,072,936,960 valid completed grids (≈ 6.67 × 10²¹).
-- 5,472,730,538 essentially different grids up to symmetry.
-- 17 minimum clues for a unique solution; no 16-clue puzzle exists.
-- 729 candidate rows × 324 constraint columns in the 9×9 Exact Cover matrix.
+- **References** — clickable links to journal papers, books, and press articles for readers who want to dig deeper.
 
 ## Project Structure
 
@@ -64,13 +59,14 @@ Quick facts highlighted in the page:
 ├── index.html                  # App shell: header, Play / Gym / Almanac views, modal, canvas
 ├── assets/
 │   ├── css/
-│   │   └── main.css            # Theme, layout, game board, Gym, and Almanac styles
+│   │   └── main.css            # Theme, layout, game board, Gym lessons, and Almanac styles
 │   └── js/
 │       ├── i18n.js             # Bilingual UI strings (VI / EN)
 │       ├── data/
-│       │   ├── gym.js          # Gym cards, options, and 9×9 diagrams
-│       │   └── almanac.js      # Almanac facts, sections, variants, timeline, references
+│       │   ├── gym.js          # Lessons, glossary, and 9×9 theory diagrams
+│       │   └── almanac.js      # Blog sections, variants, timeline, and linked references
 │       ├── solver.js           # 9×9 solution generator and uniqueness counter
+│       ├── gym-generator.js    # Randomized scenario generator for every Gym lesson
 │       └── app.js              # Game logic, i18n switching, views, Gym/Almanac rendering
 ├── archive/                    # Legacy experiments kept for reference; not loaded by the app
 └── README.md
@@ -101,18 +97,18 @@ Then visit `http://localhost:8000/`.
 
 ## References
 
-1. Hayes, B. (2006). Unwed Numbers. *American Scientist*, 94(1), 12–15. DOI: 10.1511/2006.57.12.
-2. Delahaye, J.-P. (2006). The Science behind Sudoku. *Scientific American*, 294(6), 80–87. DOI: 10.1038/scientificamerican0606-80.
-3. Smith, D. (2005, May 15). So you thought Sudoku came from the Land of the Rising Sun... *The Guardian*.
-4. BBC News. (2006, March 11). Sudoku title for Czech accountant.
-5. Felgenhauer, B., & Jarvis, F. (2006). Mathematics of Sudoku I. *Mathematical Spectrum*, 39(1), 15–22.
-6. Russell, E., & Jarvis, F. (2006/2007). Mathematics of Sudoku II. *Mathematical Spectrum*, 39(2), 54–58.
-7. McGuire, G., Tugemann, B., & Civario, G. (2014). There Is No 16-Clue Sudoku: Solving the Sudoku Minimum Number of Clues Problem via Hitting Set Enumeration. *Experimental Mathematics*, 23(2), 190–217. DOI: 10.1080/10586458.2013.870056.
-8. Yato, T., & Seta, T. (2003). Complexity and Completeness of Finding Another Solution and Its Application to Puzzles. *IEICE Transactions on Fundamentals of Electronics, Communications and Computer Sciences*, E86-A(5), 1052–1060.
-9. Knuth, D. E. (2000). Dancing Links. arXiv:cs/0011047.
-10. Rosenhouse, J., & Taalman, L. (2011). *Taking Sudoku Seriously: The Math Behind the World's Most Popular Pencil Puzzle*. Oxford University Press. ISBN 978-0-19-975656-8.
-11. Pelánek, R. (2014). Difficulty Rating of Sudoku Puzzles: An Overview and Evaluation. arXiv:1403.7373. DOI: 10.48550/arXiv.1403.7373.
-12. Ercsey-Ravasz, M., & Toroczkai, Z. (2012). The Chaos Within Sudoku. *Scientific Reports*, 2, 725. DOI: 10.1038/srep00725.
-13. Herzberg, A. M., & Murty, M. R. (2007). Sudoku Squares and Chromatic Polynomials. *Notices of the AMS*, 54(6), 708–717.
-14. Colbourn, C. J. (1984). The complexity of completing partial Latin squares. *Discrete Applied Mathematics*, 8(1), 25–30. DOI: 10.1016/0166-218X(84)90075-1.
-15. Karp, R. M. (1972). Reducibility Among Combinatorial Problems. In *Complexity of Computer Computations* (pp. 85–103). Plenum Press.
+1. Hayes, B. (2006). [Unwed Numbers](https://www.americanscientist.org/article/unwed-numbers). *American Scientist*, 94(1), 12–15.
+2. Delahaye, J.-P. (2006). [The Science behind Sudoku](https://www.scientificamerican.com/article/the-science-behind-sudoku/). *Scientific American*, 294(6), 80–87.
+3. Smith, D. (2005, May 15). [So you thought Sudoku came from the Land of the Rising Sun...](https://www.theguardian.com/media/2005/may/15/pressandpublishing.usnews) *The Guardian*.
+4. BBC News. (2006, March 11). [Sudoku title for Czech accountant](http://news.bbc.co.uk/1/hi/world/europe/4797540.stm).
+5. Felgenhauer, B., & Jarvis, F. (2006). [Mathematics of Sudoku I](https://www.afjarvis.org.uk/sudoku/felgenhauer_jarvis_spec1.pdf). *Mathematical Spectrum*, 39(1), 15–22.
+6. Russell, E., & Jarvis, F. (2006/2007). [Mathematics of Sudoku II](https://www.afjarvis.org.uk/sudoku/russell_jarvis_spec2.pdf). *Mathematical Spectrum*, 39(2), 54–58.
+7. McGuire, G., Tugemann, B., & Civario, G. (2014). [There Is No 16-Clue Sudoku: Solving the Sudoku Minimum Number of Clues Problem via Hitting Set Enumeration](https://doi.org/10.1080/10586458.2013.870056). *Experimental Mathematics*, 23(2), 190–217.
+8. Yato, T., & Seta, T. (2003). [Complexity and Completeness of Finding Another Solution and Its Application to Puzzles](https://globals.ieice.org/en_transactions/fundamentals/10.1587/e86-a_5_1052/_p). *IEICE Transactions on Fundamentals of Electronics, Communications and Computer Sciences*, E86-A(5), 1052–1060.
+9. Knuth, D. E. (2000). [Dancing Links](https://arxiv.org/abs/cs/0011047). arXiv:cs/0011047.
+10. Rosenhouse, J., & Taalman, L. (2011). [Taking Sudoku Seriously: The Math Behind the World's Most Popular Pencil Puzzle](https://global.oup.com/academic/product/taking-sudoku-seriously-9780199756568). Oxford University Press. ISBN 978-0-19-975656-8.
+11. Pelánek, R. (2014). [Difficulty Rating of Sudoku Puzzles: An Overview and Evaluation](https://arxiv.org/abs/1403.7373). arXiv:1403.7373.
+12. Ercsey-Ravasz, M., & Toroczkai, Z. (2012). [The Chaos Within Sudoku](https://www.nature.com/articles/srep00725). *Scientific Reports*, 2, 725.
+13. Herzberg, A. M., & Murty, M. R. (2007). [Sudoku Squares and Chromatic Polynomials](https://www.ams.org/notices/200706/tx070600708p.pdf). *Notices of the AMS*, 54(6), 708–717.
+14. Colbourn, C. J. (1984). [The complexity of completing partial Latin squares](https://doi.org/10.1016/0166-218X(84)90075-1). *Discrete Applied Mathematics*, 8(1), 25–30.
+15. Karp, R. M. (1972). [Reducibility Among Combinatorial Problems](https://doi.org/10.1007/978-1-4684-2001-2_9). In *Complexity of Computer Computations* (pp. 85–103). Plenum Press.

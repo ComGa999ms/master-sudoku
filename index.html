@@ -183,17 +183,22 @@
                 <h2 class="page-title">Sudoku Gym</h2>
                 <p class="page-lead" id="gym-lead"></p>
             </div>
-            <div class="gym-filters" id="gym-filters" role="tablist" aria-label="Technique level"></div>
-            <div class="gym-list" id="gym-list"></div>
+            <section class="glossary-panel" id="gym-glossary" aria-label="Glossary"></section>
+            <div class="lesson-layout">
+                <aside class="lesson-side" id="lesson-side" aria-label="Lessons"></aside>
+                <div class="lesson-main">
+                    <div class="lesson-mobile-nav" id="lesson-mobile-nav"></div>
+                    <div class="lesson-grid" id="lesson-stage"></div>
+                    <div class="lesson-controls" id="lesson-controls"></div>
+                </div>
+            </div>
         </section>
 
         <section class="page-view" id="view-almanac" hidden>
             <div class="page-head">
                 <p class="eyebrow">Reference &amp; Research</p>
                 <h2 class="page-title">Sudoku Almanac</h2>
-                <p class="page-lead" id="almanac-lead"></p>
             </div>
-            <div class="almanac-facts" id="almanac-facts"></div>
             <div class="almanac-body" id="almanac-body"></div>
         </section>
     </main>
@@ -215,6 +220,7 @@
     <script src="assets/js/data/gym.js"></script>
     <script src="assets/js/data/almanac.js"></script>
     <script src="assets/js/solver.js"></script>
+    <script src="assets/js/gym-generator.js"></script>
     <script src="assets/js/app.js"></script>
 </body>
 </html>
