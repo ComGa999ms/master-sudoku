@@ -34,9 +34,9 @@ Lessons are graded into three tiers:
 
 Gym features:
 
-- **Glossary** at the top explaining recurring terms (Unit, Peer, Candidate, Notes, Elimination, Strong/Weak Link, Pivot & Pincer, Fish & Wing, Given/Clue).
-- Lesson sidebar grouped by level, completion checkmarks, and saved progress.
-- Mobile-friendly lesson selector.
+- **Roadmap** at the top to choose a learning track (Basic, Intermediate, or Advanced). The lesson bar below shows only lessons from the selected track, and the choice is saved between visits.
+- **Glossary** explaining recurring terms (Unit, Peer, Candidate, Notes, Elimination, Strong/Weak Link, Pivot & Pincer, Fish & Wing, Given/Clue).
+- Horizontal lesson bar with no scrolling needed — lessons wrap cleanly and **Previous / Next** moves through the active track while preserving the page scroll position.
 - **Theory panel** with an illustrative 9×9 diagram, **How it works**, **How to spot**, and **Notes**.
 - **Horizontal lesson bar** across the top for jumping between all 16 lessons, with completion progress and checkmarks.
 - **Guided Play panel** (large frame on the right) with a freshly generated 9×9 scenario for every lesson (randomized digits, positions, and board symmetries). Select a cell and enter digits with the on-screen 1–9 number pad or keyboard (`1`–`9`, `Backspace`/`Delete` to erase), just like the Play mode; feedback appears only after a number is entered, so selecting a cell never counts as a wrong answer. **New scenario** regenerates unlimited practice.

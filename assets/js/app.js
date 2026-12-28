@@ -5,6 +5,7 @@ const THEME_KEY = 'master-sudoku-theme';
 const DIFFICULTY_KEY = 'master-sudoku-difficulty';
 const BEST_KEY = 'master-sudoku-best';
 const LANG_KEY = 'master-sudoku-lang';
+const GYM_LEVEL_KEY = 'master-sudoku-gym-level-v1';
 
 const I18N = window.SUDOKU_I18N;
 const LEVEL_LABELS = window.SUDOKU_LEVEL_LABELS;
@@ -96,7 +97,11 @@ class SudokuGame {
         this.currentView = 'play';
         this.quizState = this.createQuizState();
         this.completedLessons = this.loadGymProgress();
-        this.lessonIndex = this.findFirstIncompleteLesson();
+        const savedLevel = storageGet(GYM_LEVEL_KEY);
+        this.gymLevel = ['basic', 'intermediate', 'advanced'].includes(savedLevel)
+            ? savedLevel
+            : this.findDefaultGymLevel();
+        this.lessonIndex = this.findFirstIncompleteLesson(this.gymLevel);
         this.gymScenario = null;
         this.scenarioLessonId = null;
 
@@ -150,6 +155,7 @@ class SudokuGame {
         this.views = Array.from(document.querySelectorAll('.page-view'));
         this.langBtns = Array.from(document.querySelectorAll('.lang-btn'));
         this.gymLead = document.getElementById('gym-lead');
+        this.gymRoadmap = document.getElementById('gym-roadmap');
         this.gymGlossary = document.getElementById('gym-glossary');
         this.lessonNav = document.getElementById('lesson-nav');
         this.lessonStage = document.getElementById('lesson-stage');
@@ -358,34 +364,82 @@ class SudokuGame {
         storageSet('master-sudoku-gym-progress-v1', JSON.stringify(Array.from(this.completedLessons)));
     }
 
-    findFirstIncompleteLesson() {
-        const index = GYM_TRICKS.findIndex(trick => !this.completedLessons.has(trick.id));
-        return index === -1 ? 0 : index;
+    getLevelLessons(level = this.gymLevel) {
+        return GYM_TRICKS
+            .map((trick, index) => ({ trick, index }))
+            .filter(item => item.trick.level === level);
+    }
+
+    findDefaultGymLevel() {
+        const firstIncomplete = GYM_TRICKS.find(trick => !this.completedLessons.has(trick.id));
+        return firstIncomplete ? firstIncomplete.level : 'basic';
+    }
+
+    findFirstIncompleteLesson(level = this.gymLevel) {
+        const items = this.getLevelLessons(level);
+        const found = items.find(item => !this.completedLessons.has(item.trick.id));
+        return (found || items[0]).index;
     }
 
     getCurrentLesson() {
         return GYM_TRICKS[this.lessonIndex] || GYM_TRICKS[0];
     }
 
+    selectGymLevel(level) {
+        if (!['basic', 'intermediate', 'advanced'].includes(level)) return;
+        if (level === this.gymLevel) {
+            const activeCard = this.gymRoadmap?.querySelector('.roadmap-card.active');
+            if (activeCard) {
+                activeCard.classList.remove('just-chosen');
+                void activeCard.offsetWidth;
+                activeCard.classList.add('just-chosen');
+                setTimeout(() => activeCard.classList.remove('just-chosen'), 500);
+            }
+            return;
+        }
+        this.gymLevel = level;
+        storageSet(GYM_LEVEL_KEY, level);
+        this.lessonIndex = this.findFirstIncompleteLesson(level);
+        this.gymScenario = null;
+        this.scenarioLessonId = null;
+        this.quizState = this.createQuizState();
+        this.renderGym();
+        const activeCard = this.gymRoadmap?.querySelector('.roadmap-card.active');
+        if (activeCard) {
+            activeCard.classList.remove('just-chosen');
+            void activeCard.offsetWidth;
+            activeCard.classList.add('just-chosen');
+            setTimeout(() => activeCard.classList.remove('just-chosen'), 500);
+        }
+    }
+
     openLesson(lessonId) {
         const found = GYM_TRICKS.findIndex(trick => trick.id === lessonId);
         if (found === -1 || found === this.lessonIndex) return;
+        if (GYM_TRICKS[found].level !== this.gymLevel) return;
+        const scrollY = window.scrollY;
         this.lessonIndex = found;
         this.gymScenario = null;
         this.scenarioLessonId = null;
         this.quizState = this.createQuizState();
         this.renderGym();
+        if (window.scrollY !== scrollY) window.scrollTo({ top: scrollY, behavior: 'auto' });
     }
 
     goToLesson(index) {
-        const clamped = Math.max(0, Math.min(GYM_TRICKS.length - 1, index));
+        const items = this.getLevelLessons(this.gymLevel);
+        if (!items.length) return;
+        const first = items[0].index;
+        const last = items[items.length - 1].index;
+        const clamped = Math.max(first, Math.min(last, index));
         if (clamped === this.lessonIndex) return;
+        const scrollY = window.scrollY;
         this.lessonIndex = clamped;
         this.gymScenario = null;
         this.scenarioLessonId = null;
         this.quizState = this.createQuizState();
         this.renderGym();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (window.scrollY !== scrollY) window.scrollTo({ top: scrollY, behavior: 'auto' });
     }
 
     selectGuidedCell(cellKey) {
@@ -441,6 +495,43 @@ class SudokuGame {
         this.renderGym();
     }
 
+    renderRoadmap() {
+        if (!this.gymRoadmap) return;
+        const levels = ['basic', 'intermediate', 'advanced'];
+        const descKeys = {
+            basic: 'levelBasicDesc',
+            intermediate: 'levelIntermediateDesc',
+            advanced: 'levelAdvancedDesc',
+        };
+        const cards = levels.map(level => {
+            const items = GYM_TRICKS.filter(trick => trick.level === level);
+            const done = items.filter(trick => this.completedLessons.has(trick.id)).length;
+            const total = items.length;
+            const active = level === this.gymLevel;
+            const complete = total > 0 && done === total;
+            const percent = total ? Math.round((done / total) * 100) : 0;
+            const status = active
+                ? this.t('studying')
+                : complete
+                    ? `✓ ${this.t('levelComplete')}`
+                    : this.t('selectLevel');
+            return `<button class="roadmap-card${active ? ' active' : ''}${complete ? ' complete' : ''}" type="button" data-level="${level}" aria-pressed="${active}">
+                <span class="roadmap-card-head">
+                    <span class="roadmap-level">${escapeHtml(LEVEL_LABELS[level] || level)}</span>
+                    <span class="roadmap-count">${done}/${total}</span>
+                </span>
+                <span class="roadmap-desc">${escapeHtml(this.t(descKeys[level]))}</span>
+                <span class="roadmap-progress"><span class="roadmap-progress-fill" style="width: ${percent}%"></span></span>
+                <span class="roadmap-status">${escapeHtml(status)}</span>
+            </button>`;
+        }).join('');
+        this.gymRoadmap.innerHTML = `<div class="roadmap-head">
+            <h3 class="roadmap-title">Roadmap</h3>
+            <p class="roadmap-lead">${escapeHtml(this.t('roadmapLead'))}</p>
+        </div>
+        <div class="roadmap-grid">${cards}</div>`;
+    }
+
     renderGlossary() {
         if (!this.gymGlossary) return;
         const items = GYM_GLOSSARY.map(item => `<div class="glossary-item">
@@ -456,30 +547,26 @@ class SudokuGame {
 
     renderLessonNav() {
         if (!this.lessonNav) return;
-        const levels = ['basic', 'intermediate', 'advanced'];
-        const total = GYM_TRICKS.length;
-        const doneCount = GYM_TRICKS.filter(trick => this.completedLessons.has(trick.id)).length;
-        const groupsHtml = levels.map(level => {
-            const items = GYM_TRICKS
-                .map((trick, index) => ({ trick, index }))
-                .filter(item => item.trick.level === level);
-            if (!items.length) return '';
-            const buttons = items.map(({ trick, index }) => {
-                const active = index === this.lessonIndex;
-                const done = this.completedLessons.has(trick.id);
-                return `<button class="lesson-nav-btn${active ? ' active' : ''}${done ? ' done' : ''}" type="button" role="tab" aria-selected="${active}" data-lesson-id="${escapeHtml(trick.id)}">
-                    <span class="lesson-nav-index">${index + 1}</span>
-                    <span class="lesson-nav-name">${escapeHtml(trick.title)}</span>
-                    <span class="lesson-nav-check" aria-hidden="true">${done ? '✓' : ''}</span>
-                </button>`;
-            }).join('');
-            return `<div class="lesson-strip-group"><span class="lesson-strip-label">${escapeHtml(LEVEL_LABELS[level] || level)}</span>${buttons}</div>`;
+        const items = this.getLevelLessons(this.gymLevel);
+        const total = items.length;
+        const doneCount = items.filter(item => this.completedLessons.has(item.trick.id)).length;
+        const buttons = items.map(({ trick, index }, localIndex) => {
+            const active = index === this.lessonIndex;
+            const done = this.completedLessons.has(trick.id);
+            return `<button class="lesson-nav-btn${active ? ' active' : ''}${done ? ' done' : ''}" type="button" role="tab" aria-selected="${active}" data-lesson-id="${escapeHtml(trick.id)}">
+                <span class="lesson-nav-index">${localIndex + 1}</span>
+                <span class="lesson-nav-name">${escapeHtml(trick.title)}</span>
+                <span class="lesson-nav-check" aria-hidden="true">${done ? '✓' : ''}</span>
+            </button>`;
         }).join('');
         this.lessonNav.innerHTML = `<div class="lesson-progress-row">
             <span class="lesson-progress-label">${doneCount} / ${total} ${escapeHtml(this.t('completedLabel'))}</span>
             <div class="progress-track"><div class="progress-fill" style="width: ${total ? Math.round((doneCount / total) * 100) : 0}%"></div></div>
         </div>
-        <div class="lesson-strip" role="tablist" aria-label="Lessons">${groupsHtml}</div>`;
+        <div class="lesson-strip" role="tablist" aria-label="Lessons">
+            <span class="lesson-strip-label">${escapeHtml(LEVEL_LABELS[this.gymLevel] || this.gymLevel)}</span>
+            ${buttons}
+        </div>`;
     }
 
     renderLessonTheory(trick, index) {
@@ -496,10 +583,12 @@ class SudokuGame {
         const notesHtml = notes.length
             ? `<div class="trick-block trick-notes"><h4 class="trick-block-title">${escapeHtml(trick.notesHeading || 'Notes')}</h4><ul class="trick-list">${notes.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul></div>`
             : '';
+        const levelItems = this.getLevelLessons(this.gymLevel);
+        const localIndex = levelItems.findIndex(item => item.index === index);
         return `<article class="lesson-card theory-panel">
             <div class="trick-head">
                 <span class="level-pill ${trick.level}">${escapeHtml(LEVEL_LABELS[trick.level] || trick.level)}</span>
-                <span class="lesson-number">Lesson ${index + 1} / ${GYM_TRICKS.length}</span>
+                <span class="lesson-number">Lesson ${localIndex + 1} / ${levelItems.length}</span>
             </div>
             <h3 class="trick-title">${escapeHtml(trick.title)}</h3>
             <p class="trick-subtitle">${escapeHtml(subtitle)}</p>
@@ -537,11 +626,17 @@ class SudokuGame {
         const explanation = this.pickLang(scenario.explain).replace(/^(Chính xác!|Correct!)\s*/i, '');
         let feedbackClass = '';
         let feedbackHtml = `<span class="quiz-feedback-title">${escapeHtml(this.t('quizChoose'))}</span>`;
+        const levelItems = this.getLevelLessons(this.gymLevel);
+        const localIndex = levelItems.findIndex(item => item.index === this.lessonIndex);
         if (state.solved) {
             feedbackClass = ' success';
             feedbackHtml = `<span class="quiz-feedback-title">${escapeHtml(this.t('quizCorrect'))}</span> ${escapeHtml(explanation)}`;
-            if (this.lessonIndex === GYM_TRICKS.length - 1) {
-                feedbackHtml += `<p class="quiz-all-done">${escapeHtml(this.t('allDone'))}</p>`;
+            if (localIndex === levelItems.length - 1 && levelItems.every(item => this.completedLessons.has(item.trick.id))) {
+                const allDone = GYM_TRICKS.every(trickItem => this.completedLessons.has(trickItem.id));
+                const doneMessage = allDone
+                    ? this.t('allDone')
+                    : this.t('levelDone', { level: LEVEL_LABELS[this.gymLevel] || this.gymLevel });
+                feedbackHtml += `<p class="quiz-all-done">${escapeHtml(doneMessage)}</p>`;
             }
         } else if (state.revealed) {
             feedbackClass = ' revealed';
@@ -552,7 +647,7 @@ class SudokuGame {
         }
         const locked = state.solved || state.revealed;
         const numberPadHtml = `<div class="guided-number-pad" role="group" aria-label="Numbers">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(num => `<button class="guided-num-btn" type="button" data-number="${num}"${locked ? ' disabled' : ''}>${num}</button>`).join('')}</div>`;
-        const nextAction = state.solved && this.lessonIndex < GYM_TRICKS.length - 1
+        const nextAction = state.solved && localIndex < levelItems.length - 1
             ? `<button class="quiz-action primary-action" type="button" data-action="next">${escapeHtml(this.t('nextLesson'))} →</button>`
             : '';
         return `<aside class="lesson-card guided-panel">
@@ -575,11 +670,12 @@ class SudokuGame {
 
     renderLessonControls() {
         if (!this.lessonControls) return;
-        const total = GYM_TRICKS.length;
-        const index = this.lessonIndex;
-        this.lessonControls.innerHTML = `<button class="lesson-step-btn" type="button" data-step="-1"${index === 0 ? ' disabled' : ''}>← ${escapeHtml(this.t('prevLesson'))}</button>
-            <span class="lesson-step-info">Lesson ${index + 1} / ${total}</span>
-            <button class="lesson-step-btn primary" type="button" data-step="1"${index === total - 1 ? ' disabled' : ''}>${escapeHtml(this.t('nextLesson'))} →</button>`;
+        const items = this.getLevelLessons(this.gymLevel);
+        const total = items.length;
+        const localIndex = items.findIndex(item => item.index === this.lessonIndex);
+        this.lessonControls.innerHTML = `<button class="lesson-step-btn" type="button" data-step="-1"${localIndex <= 0 ? ' disabled' : ''}>← ${escapeHtml(this.t('prevLesson'))}</button>
+            <span class="lesson-step-info">Lesson ${localIndex + 1} / ${total}</span>
+            <button class="lesson-step-btn primary" type="button" data-step="1"${localIndex >= total - 1 ? ' disabled' : ''}>${escapeHtml(this.t('nextLesson'))} →</button>`;
     }
 
     renderGym() {
@@ -588,6 +684,7 @@ class SudokuGame {
         this.ensureGymScenario();
         const trick = this.getCurrentLesson();
         this.gymLead.textContent = this.t('gymLead');
+        this.renderRoadmap();
         this.renderGlossary();
         this.renderLessonNav();
         this.lessonStage.innerHTML = this.renderLessonTheory(trick, this.lessonIndex) + this.renderLessonGuided(trick);
@@ -722,7 +819,7 @@ class SudokuGame {
             });
         });
 
-        const rippleSelector = '.difficulty-tab, .nav-tab, .primary-btn, .quiz-action, .lesson-step-btn, .lesson-nav-btn, .number-btn, .guided-num-btn, .lang-btn, .modal-actions button';
+        const rippleSelector = '.roadmap-card, .difficulty-tab, .nav-tab, .primary-btn, .quiz-action, .lesson-step-btn, .lesson-nav-btn, .number-btn, .guided-num-btn, .lang-btn, .modal-actions button';
         document.addEventListener('pointerdown', event => {
             const host = event.target.closest(rippleSelector);
             if (!host || host.disabled) return;
@@ -772,6 +869,12 @@ class SudokuGame {
 
         this.langBtns.forEach(btn => {
             btn.addEventListener('click', () => this.setLanguage(btn.dataset.lang));
+        });
+
+        this.gymRoadmap.addEventListener('click', event => {
+            const card = event.target.closest('.roadmap-card');
+            if (!card) return;
+            this.selectGymLevel(card.dataset.level);
         });
 
         this.lessonNav.addEventListener('click', event => {
