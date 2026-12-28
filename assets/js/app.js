@@ -712,10 +712,31 @@ class SudokuGame {
         this.difficultyTabs.forEach(tab => {
             tab.addEventListener('click', () => {
                 const nextDifficulty = tab.dataset.difficulty || 'easy';
+                tab.classList.remove('just-selected');
+                void tab.offsetWidth;
+                tab.classList.add('just-selected');
+                setTimeout(() => tab.classList.remove('just-selected'), 450);
                 if (nextDifficulty === this.difficulty) return;
                 this.difficulty = nextDifficulty;
                 this.newGame();
             });
+        });
+
+        const rippleSelector = '.difficulty-tab, .nav-tab, .primary-btn, .quiz-action, .lesson-step-btn, .lesson-nav-btn, .number-btn, .guided-num-btn, .lang-btn, .modal-actions button';
+        document.addEventListener('pointerdown', event => {
+            const host = event.target.closest(rippleSelector);
+            if (!host || host.disabled) return;
+            const rect = host.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const wave = document.createElement('span');
+            wave.className = 'ripple-wave';
+            const size = Math.max(rect.width, rect.height) * 1.7;
+            wave.style.width = `${size}px`;
+            wave.style.height = `${size}px`;
+            wave.style.left = `${event.clientX - rect.left - size / 2}px`;
+            wave.style.top = `${event.clientY - rect.top - size / 2}px`;
+            host.appendChild(wave);
+            wave.addEventListener('animationend', () => wave.remove());
         });
 
         this.gridEl.addEventListener('click', event => {
@@ -817,6 +838,10 @@ class SudokuGame {
 
         storageSet(DIFFICULTY_KEY, this.difficulty);
         this.renderAll();
+        this.gridEl.classList.remove('board-enter');
+        void this.gridEl.offsetWidth;
+        this.gridEl.classList.add('board-enter');
+        setTimeout(() => this.gridEl.classList.remove('board-enter'), 480);
         this.startTimer();
         this.saveState();
     }

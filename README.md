@@ -20,6 +20,7 @@ The app has three sections:
 - Light and dark themes, persisted between visits.
 - Keyboard support and responsive mobile layout.
 - Bilingual interface with a **VI / EN** switch; section headings stay in English while body content translates.
+- Animated connected-particle background canvas (`assets/js/background.js`) that adapts to light/dark themes and pointer movement, plus soft hover, ripple, difficulty-select, correct-cell, and completed-section animations.
 
 ## Sudoku Gym
 

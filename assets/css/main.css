@@ -117,6 +117,8 @@ button:focus-visible {
 
 /* ---------- Layout ---------- */
 .app {
+    position: relative;
+    z-index: 1;
     width: min(1040px, 100%);
     margin: 0 auto;
     padding: 0 20px 36px;
@@ -1913,6 +1915,337 @@ button:focus-visible {
 }
 
 /* ---------- Responsive ---------- */
+/* ---------- Background network ---------- */
+#bg-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+/* ---------- Motion & micro-interactions ---------- */
+.difficulty-tab,
+.nav-tab,
+.primary-btn,
+.quiz-action,
+.lesson-step-btn,
+.lesson-nav-btn,
+.number-btn,
+.guided-num-btn,
+.lang-btn,
+.modal-actions button {
+    position: relative;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.ripple-wave {
+    position: absolute;
+    z-index: 1;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.18;
+    transform: scale(0);
+    pointer-events: none;
+    animation: rippleExpand 0.55s ease-out forwards;
+}
+
+@keyframes rippleExpand {
+    to {
+        transform: scale(1);
+        opacity: 0;
+    }
+}
+
+.difficulty-tab {
+    padding: 4px 2px 6px;
+    border-radius: 6px;
+    transition: color 0.2s ease, transform 0.18s ease, background-color 0.2s ease;
+}
+
+.difficulty-tab::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    right: 50%;
+    bottom: 1px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--number-color);
+    opacity: 0.85;
+    transition: left 0.25s ease, right 0.25s ease;
+}
+
+.difficulty-tab.active::after {
+    left: 2px;
+    right: 2px;
+}
+
+.difficulty-tab:hover {
+    color: var(--number-color);
+    transform: translateY(-1px);
+}
+
+.difficulty-tab:active {
+    transform: scale(0.96);
+}
+
+.difficulty-tab.just-selected {
+    animation: tabSelect 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+
+@keyframes tabSelect {
+    0% { transform: scale(0.94); }
+    55% { transform: scale(1.07); }
+    100% { transform: scale(1); }
+}
+
+.cell {
+    transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.2s ease, transform 0.12s ease;
+}
+
+.cell:not(.given):not(.locked):active {
+    transform: scale(0.94);
+}
+
+.cell:not(.given):not(.locked):hover {
+    box-shadow: inset 0 0 0 1px rgba(90, 123, 192, 0.3);
+}
+
+.cell.pop {
+    z-index: 2;
+    animation: correctCellRing 0.65s ease;
+}
+
+.cell.pop::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at center, rgba(52, 199, 89, 0.34), transparent 68%);
+    animation: correctRipple 0.55s ease-out forwards;
+}
+
+.cell.pop .cell-value {
+    position: relative;
+    z-index: 1;
+    animation: valuePop 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+
+@keyframes correctCellRing {
+    0% { box-shadow: inset 0 0 0 0 rgba(0, 159, 39, 0); }
+    35% { box-shadow: inset 0 0 0 2px rgba(0, 159, 39, 0.68); }
+    100% { box-shadow: inset 0 0 0 0 rgba(0, 159, 39, 0); }
+}
+
+@keyframes correctRipple {
+    0% { opacity: 0.75; transform: scale(0.35); }
+    100% { opacity: 0; transform: scale(1.18); }
+}
+
+@keyframes valuePop {
+    0% { transform: scale(0.6); opacity: 0.3; }
+    55% { transform: scale(1.22); color: var(--success); opacity: 1; }
+    100% { transform: scale(1); color: var(--cell-user); }
+}
+
+.cell.shake {
+    animation: shake 0.34s ease;
+}
+
+.cell.shake .cell-value {
+    color: var(--danger);
+}
+
+.cell.section-flash {
+    animation: sectionFlash 0.7s ease;
+}
+
+.cell.pop::after,
+.cell.section-flash {
+    will-change: transform, opacity;
+}
+
+@keyframes sectionFlash {
+    0% { box-shadow: inset 0 0 0 0 transparent; }
+    40% {
+        background-color: var(--success-bg);
+        box-shadow: inset 0 0 0 1px rgba(0, 159, 39, 0.35);
+    }
+    100% { box-shadow: inset 0 0 0 0 transparent; }
+}
+
+.sudoku-grid.board-enter {
+    animation: boardEnter 0.42s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+@keyframes boardEnter {
+    from { opacity: 0; transform: translateY(6px) scale(0.985); }
+    to { opacity: 1; transform: none; }
+}
+
+.primary-btn {
+    transition: background-color 0.2s ease, transform 0.16s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.primary-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px rgba(90, 123, 192, 0.28);
+    filter: brightness(1.04);
+}
+
+.primary-btn:active {
+    transform: translateY(0) scale(0.97);
+}
+
+.number-btn,
+.guided-num-btn {
+    transition: background-color 0.18s ease, transform 0.14s ease, box-shadow 0.18s ease;
+}
+
+.number-btn:hover:not(:disabled),
+.guided-num-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(90, 123, 192, 0.16);
+}
+
+.number-btn:active:not(:disabled),
+.guided-num-btn:active:not(:disabled) {
+    transform: translateY(0) scale(0.95);
+}
+
+.tool-btn {
+    transition: background-color 0.2s ease, color 0.2s ease, transform 0.16s ease, box-shadow 0.2s ease;
+}
+
+.tool-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(90, 123, 192, 0.16);
+}
+
+.tool-btn:active:not(:disabled) {
+    transform: translateY(0) scale(0.94);
+}
+
+.tool-btn .tool-icon {
+    transition: transform 0.2s ease;
+}
+
+.tool-btn:hover:not(:disabled) .tool-icon {
+    transform: scale(1.08) rotate(-4deg);
+}
+
+.nav-tab {
+    transition: color 0.2s ease, background-color 0.2s ease, transform 0.18s ease;
+}
+
+.nav-tab:hover {
+    transform: translateY(-1px);
+}
+
+.nav-tab.active::after {
+    animation: navUnderlinePulse 0.3s ease;
+}
+
+@keyframes navUnderlinePulse {
+    from { transform: scaleX(0.35); opacity: 0.5; }
+    to { transform: scaleX(1); opacity: 1; }
+}
+
+.lesson-nav-btn {
+    transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
+}
+
+.lesson-nav-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(90, 123, 192, 0.12);
+}
+
+.lesson-nav-btn:active {
+    transform: scale(0.97);
+}
+
+.quiz-action,
+.lesson-step-btn {
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
+}
+
+.quiz-action:hover:not(:disabled),
+.lesson-step-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(90, 123, 192, 0.12);
+}
+
+.quiz-action:active:not(:disabled),
+.lesson-step-btn:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+.icon-btn {
+    transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.icon-btn:hover {
+    transform: translateY(-1px);
+}
+
+.icon-btn:active {
+    transform: scale(0.94);
+}
+
+.lesson-card {
+    transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.lesson-card:hover {
+    box-shadow: var(--shadow);
+}
+
+.quiz-board .mini-cell {
+    transition: background-color 0.16s ease, box-shadow 0.18s ease, transform 0.12s ease;
+}
+
+.quiz-board .quiz-cell:active {
+    transform: scale(0.94);
+}
+
+.quiz-board .mini-cell.selected {
+    animation: selectedCellPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes selectedCellPulse {
+    0%, 100% {
+        background: var(--accent-soft);
+        box-shadow: inset 0 0 0 2px var(--accent-strong);
+    }
+    50% {
+        background: var(--selected-bg);
+        box-shadow: inset 0 0 0 2px var(--accent);
+    }
+}
+
+.quiz-grid .mini-cell.wrong {
+    animation: shake 0.32s ease;
+}
+
+.quiz-grid.locked .mini-cell.hot {
+    animation: guidedCorrect 0.65s ease;
+}
+
+@keyframes guidedCorrect {
+    0% { transform: scale(0.7); opacity: 0.4; }
+    55% { transform: scale(1.16); background: var(--success-bg); }
+    100% { transform: scale(1); }
+}
+
+.quiz-action.primary-action,
+.lesson-step-btn.primary {
+    box-shadow: 0 6px 16px rgba(90, 123, 192, 0.22);
+}
+
 @media (max-width: 860px) {
     .app {
         width: min(560px, 100%);
