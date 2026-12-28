@@ -13,6 +13,9 @@ const SAVE_KEY = 'master-sudoku-save-v2';
 const THEME_KEY = 'master-sudoku-theme';
 const DIFFICULTY_KEY = 'master-sudoku-difficulty';
 const BEST_KEY = 'master-sudoku-best';
+const LANG_KEY = 'master-sudoku-lang';
+
+const { I18N, LEVEL_LABELS, GYM_TRICKS, ALMANAC_DATA } = window.SUDOKU_CONTENT;
 
 const ICONS = {
     trophy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>',
@@ -283,11 +286,17 @@ class SudokuGame {
         this.confettiFrame = null;
         this.modalOpen = false;
         this.modalDismissible = true;
+        this.currentView = 'play';
+        this.gymFilter = 'all';
+
+        const savedLang = storageGet(LANG_KEY);
+        this.lang = savedLang === 'en' || savedLang === 'vi' ? savedLang : 'vi';
 
         this.cacheDom();
         this.buildBoard();
         this.applyInitialTheme();
         this.bindEvents();
+        this.applyLanguage();
 
         if (!this.restoreSavedState()) {
             const savedDifficulty = storageGet(DIFFICULTY_KEY);
@@ -326,6 +335,16 @@ class SudokuGame {
         this.modalActions = document.getElementById('modal-actions');
         this.toastEl = document.getElementById('toast');
         this.confettiCanvas = document.getElementById('confetti-canvas');
+        this.navTabs = Array.from(document.querySelectorAll('.nav-tab'));
+        this.views = Array.from(document.querySelectorAll('.page-view'));
+        this.langBtns = Array.from(document.querySelectorAll('.lang-btn'));
+        this.gymLead = document.getElementById('gym-lead');
+        this.gymFilters = document.getElementById('gym-filters');
+        this.gymList = document.getElementById('gym-list');
+        this.almanacLead = document.getElementById('almanac-lead');
+        this.almanacFacts = document.getElementById('almanac-facts');
+        this.almanacBody = document.getElementById('almanac-body');
+        this.tipEl = document.getElementById('tip-text');
     }
 
     buildBoard() {
@@ -390,6 +409,228 @@ class SudokuGame {
         this.setTheme(this.theme === 'dark' ? 'light' : 'dark');
     }
 
+    /* ---------- Language, views, Gym, Almanac ---------- */
+    t(key, vars) {
+        const dict = I18N[this.lang] || I18N.vi;
+        let text = dict[key] !== undefined ? dict[key] : (I18N.en[key] !== undefined ? I18N.en[key] : key);
+        if (vars) {
+            for (const [name, value] of Object.entries(vars)) {
+                text = text.replace(new RegExp(`\\{${name}\\}`, 'g'), value);
+            }
+        }
+        return text;
+    }
+
+    pickLang(value) {
+        if (value && typeof value === 'object' && !Array.isArray(value)) {
+            if (value[this.lang] !== undefined) return value[this.lang];
+            if (value.vi !== undefined) return value.vi;
+            if (value.en !== undefined) return value.en;
+        }
+        return value;
+    }
+
+    setLanguage(lang) {
+        if (lang !== 'vi' && lang !== 'en') return;
+        if (lang === this.lang) return;
+        this.lang = lang;
+        storageSet(LANG_KEY, lang);
+        this.applyLanguage();
+    }
+
+    applyLanguage() {
+        document.documentElement.lang = this.lang;
+        this.langBtns.forEach(btn => {
+            const active = btn.dataset.lang === this.lang;
+            btn.classList.toggle('active', active);
+            btn.setAttribute('aria-pressed', String(active));
+        });
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            el.textContent = this.t(el.dataset.i18n);
+        });
+        document.querySelectorAll('[data-i18n-title]').forEach(el => {
+            const text = this.t(el.dataset.i18nTitle);
+            el.title = text;
+            el.setAttribute('aria-label', text);
+        });
+        if (this.tipEl) this.tipEl.innerHTML = this.t('tip');
+        this.renderGym();
+        this.renderAlmanac();
+        if (this.solution) {
+            this.updateControls();
+            this.updateNotesButton();
+            this.updatePauseUI();
+        }
+    }
+
+    switchView(view) {
+        if (!['play', 'gym', 'almanac'].includes(view) || this.currentView === view) return;
+        if (this.currentView === 'play' && view !== 'play') {
+            if (this.puzzle && !this.isPaused && !this.isSolved && !this.isGameOver) {
+                this.togglePause(true);
+            }
+        }
+        this.currentView = view;
+        this.navTabs.forEach(tab => {
+            const active = tab.dataset.view === view;
+            tab.classList.toggle('active', active);
+            if (active) tab.setAttribute('aria-current', 'page');
+            else tab.removeAttribute('aria-current');
+        });
+        this.views.forEach(section => {
+            section.hidden = section.id !== `view-${view}`;
+        });
+        if (view === 'gym') this.renderGym();
+        if (view === 'almanac') this.renderAlmanac();
+        window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+
+    renderGym() {
+        if (!this.gymList || !this.gymFilters) return;
+        this.gymLead.textContent = this.t('gymLead');
+        const levels = ['all', 'basic', 'intermediate', 'advanced'];
+        if (!levels.includes(this.gymFilter)) this.gymFilter = 'all';
+        const counts = { all: GYM_TRICKS.length };
+        levels.slice(1).forEach(level => {
+            counts[level] = GYM_TRICKS.filter(trick => trick.level === level).length;
+        });
+        this.gymFilters.innerHTML = levels.map(level => {
+            const label = level === 'all' ? 'All' : LEVEL_LABELS[level];
+            const active = this.gymFilter === level;
+            return `<button class="gym-filter${active ? ' active' : ''}" type="button" role="tab" aria-selected="${active}" data-level="${level}">${label}<span class="gym-filter-count">${counts[level]}</span></button>`;
+        }).join('');
+
+        const tricks = this.gymFilter === 'all'
+            ? GYM_TRICKS
+            : GYM_TRICKS.filter(trick => trick.level === this.gymFilter);
+        this.gymList.innerHTML = tricks.map(trick => this.renderTrickCard(trick)).join('');
+    }
+
+    renderTrickCard(trick) {
+        const subtitle = this.pickLang(trick.subtitle);
+        const how = this.pickLang(trick.how);
+        const steps = this.pickLang(trick.steps) || [];
+        const notes = this.pickLang(trick.notes) || [];
+        const practiceKey = DIFFICULTIES[trick.practice] ? trick.practice : 'easy';
+        const practiceMeta = DIFFICULTIES[practiceKey];
+        const mediaHtml = trick.diagram ? `<div class="trick-media">${this.renderDiagram(trick.diagram)}</div>` : '';
+        const stepsHtml = steps.length
+            ? `<div class="trick-block"><h4 class="trick-block-title">${escapeHtml(trick.stepsHeading || 'How to spot')}</h4><ol class="trick-list">${steps.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ol></div>`
+            : '';
+        const notesHtml = notes.length
+            ? `<div class="trick-block trick-notes"><h4 class="trick-block-title">${escapeHtml(trick.notesHeading || 'Notes')}</h4><ul class="trick-list">${notes.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul></div>`
+            : '';
+        return `<article class="trick-card level-${trick.level}${trick.diagram ? '' : ' no-media'}">
+            ${mediaHtml}
+            <div class="trick-content">
+                <div class="trick-head"><span class="level-pill ${trick.level}">${escapeHtml(LEVEL_LABELS[trick.level] || trick.level)}</span></div>
+                <h3 class="trick-title">${escapeHtml(trick.title)}</h3>
+                <p class="trick-subtitle">${escapeHtml(subtitle)}</p>
+                <div class="trick-block"><h4 class="trick-block-title">${escapeHtml(trick.howHeading || 'How it works')}</h4><p class="trick-text">${escapeHtml(how)}</p></div>
+                ${stepsHtml}
+                ${notesHtml}
+                <div class="trick-foot">
+                    <button class="practice-btn" type="button" data-difficulty="${practiceKey}">${escapeHtml(this.t('practice'))} · ${escapeHtml(practiceMeta.label)}</button>
+                </div>
+            </div>
+        </article>`;
+    }
+
+    renderDiagram(diagram) {
+        const values = diagram.values || {};
+        const notes = diagram.notes || {};
+        const hot = new Set(diagram.hot || []);
+        const tint = new Set(diagram.tint || []);
+        const warm = new Set(diagram.warm || []);
+        let cells = '';
+
+        for (let r = 0; r < 9; r++) {
+            for (let c = 0; c < 9; c++) {
+                const key = `${r},${c}`;
+                const classes = ['mini-cell'];
+                if (tint.has(key)) classes.push('tint');
+                if (warm.has(key)) classes.push('warm');
+                if (hot.has(key)) classes.push('hot');
+                let inner = '';
+                if (values[key] !== undefined) {
+                    inner = `<span class="mini-digit">${escapeHtml(String(values[key]))}</span>`;
+                } else if (notes[key]) {
+                    const spec = typeof notes[key] === 'string'
+                        ? { digits: notes[key], hot: '', elim: '' }
+                        : notes[key];
+                    const digits = String(spec.digits || '').replace(/[^1-9]/g, '');
+                    const hotDigits = String(spec.hot || '').replace(/[^1-9]/g, '');
+                    const elimDigits = String(spec.elim || '').replace(/[^1-9]/g, '');
+                    let noteHtml = '<span class="mini-notes">';
+                    for (let value = 1; value <= 9; value++) {
+                        const ch = String(value);
+                        const cls = ['mini-note'];
+                        if (digits.includes(ch)) cls.push('shown');
+                        if (hotDigits.includes(ch)) cls.push('note-hot');
+                        if (elimDigits.includes(ch)) cls.push('note-elim');
+                        noteHtml += `<span class="${cls.join(' ')}">${value}</span>`;
+                    }
+                    noteHtml += '</span>';
+                    inner = noteHtml;
+                }
+                cells += `<div class="${classes.join(' ')}">${inner}</div>`;
+            }
+        }
+
+        const caption = diagram.caption
+            ? `<p class="mini-caption">${escapeHtml(this.pickLang(diagram.caption))}</p>`
+            : '';
+        return `<figure class="trick-diagram"><div class="mini-grid" aria-hidden="true">${cells}</div>${caption}</figure>`;
+    }
+
+    formatCited(text) {
+        return escapeHtml(text).replace(/\[(\d+)\]/g, '<sup class="ref-cite">[$1]</sup>');
+    }
+
+    renderAlmanac() {
+        if (!this.almanacBody || !this.almanacFacts) return;
+        this.almanacLead.textContent = this.t('almanacLead');
+        this.almanacFacts.innerHTML = ALMANAC_DATA.facts.map(fact => `<div class="fact-card">
+            <div class="fact-value">${escapeHtml(this.pickLang(fact.value))}</div>
+            <div class="fact-label">${escapeHtml(this.pickLang(fact.label))}</div>
+            <div class="fact-sub">${escapeHtml(this.pickLang(fact.sub))}</div>
+        </div>`).join('');
+
+        const sectionsHtml = ALMANAC_DATA.sections.map(section => {
+            const paragraphs = (this.pickLang(section.paragraphs) || [])
+                .map(paragraph => `<p>${this.formatCited(paragraph)}</p>`)
+                .join('');
+            const kicker = this.pickLang(section.kicker);
+            return `<article class="almanac-card" id="almanac-${section.id}">
+                <div class="almanac-card-head">
+                    <h3 class="almanac-card-title">${escapeHtml(section.title)}</h3>
+                    ${kicker ? `<p class="almanac-kicker">${escapeHtml(kicker)}</p>` : ''}
+                </div>
+                <div class="almanac-prose">${paragraphs}</div>
+            </article>`;
+        }).join('');
+
+        const timelineHtml = ALMANAC_DATA.timeline.map(item => `<li class="timeline-item">
+            <span class="timeline-year">${escapeHtml(item.year)}</span>
+            <span class="timeline-text">${this.formatCited(this.pickLang(item.text))}</span>
+        </li>`).join('');
+
+        const referencesHtml = ALMANAC_DATA.references.map((ref, index) => `<li><span class="ref-number">[${index + 1}]</span> ${escapeHtml(ref)}</li>`).join('');
+
+        this.almanacBody.innerHTML = `${sectionsHtml}
+            <article class="almanac-card">
+                <div class="almanac-card-head"><h3 class="almanac-card-title">${escapeHtml(ALMANAC_DATA.timelineTitle)}</h3></div>
+                <ol class="timeline">${timelineHtml}</ol>
+            </article>
+            <article class="almanac-card almanac-references" id="almanac-references">
+                <div class="almanac-card-head">
+                    <h3 class="almanac-card-title">${escapeHtml(ALMANAC_DATA.referencesTitle)}</h3>
+                    <p class="almanac-kicker">${escapeHtml(this.pickLang(ALMANAC_DATA.referencesNote))}</p>
+                </div>
+                <ol class="reference-list">${referencesHtml}</ol>
+            </article>`;
+    }
+
     bindEvents() {
         this.difficultyTabs.forEach(tab => {
             tab.addEventListener('click', () => {
@@ -425,6 +666,30 @@ class SudokuGame {
             if (event.target === this.modalBackdrop && this.modalDismissible) {
                 this.hideModal();
             }
+        });
+
+        this.navTabs.forEach(tab => {
+            tab.addEventListener('click', () => this.switchView(tab.dataset.view));
+        });
+
+        this.langBtns.forEach(btn => {
+            btn.addEventListener('click', () => this.setLanguage(btn.dataset.lang));
+        });
+
+        this.gymFilters.addEventListener('click', event => {
+            const btn = event.target.closest('.gym-filter');
+            if (!btn) return;
+            this.gymFilter = btn.dataset.level || 'all';
+            this.renderGym();
+        });
+
+        this.gymList.addEventListener('click', event => {
+            const btn = event.target.closest('.practice-btn');
+            if (!btn) return;
+            const requested = btn.dataset.difficulty;
+            this.difficulty = DIFFICULTIES[requested] ? requested : 'easy';
+            this.switchView('play');
+            this.newGame();
         });
 
         document.addEventListener('keydown', event => this.handleKeydown(event));
@@ -612,7 +877,9 @@ class SudokuGame {
         this.pauseBtn.disabled = this.isSolved || this.isGameOver;
         const hintsLeft = MAX_HINTS - this.hintsUsed;
         this.hintStateEl.textContent = String(hintsLeft);
-        this.hintBtn.title = `Hint (H) · ${hintsLeft} left`;
+        const hintTitle = this.t('hintTitleWithLeft', { left: hintsLeft });
+        this.hintBtn.title = hintTitle;
+        this.hintBtn.setAttribute('aria-label', hintTitle);
     }
 
     updateNotesButton() {
@@ -624,8 +891,9 @@ class SudokuGame {
     updatePauseUI() {
         this.pauseOverlay.hidden = !this.isPaused;
         this.pauseBtn.classList.toggle('paused', this.isPaused);
-        this.pauseBtn.setAttribute('aria-label', this.isPaused ? 'Resume game' : 'Pause game');
-        this.pauseBtn.title = this.isPaused ? 'Resume (P)' : 'Pause (P)';
+        const label = this.t(this.isPaused ? 'resumeTitle' : 'pauseTitle');
+        this.pauseBtn.setAttribute('aria-label', label);
+        this.pauseBtn.title = label;
     }
 
     updateTimerDisplay() {
@@ -670,7 +938,7 @@ class SudokuGame {
     handleNumber(num) {
         if (this.isPaused || this.isSolved || this.isGameOver || this.modalOpen) return;
         if (!this.selected) {
-            this.showToast('Select a cell first');
+            this.showToast(this.t('selectCellFirst'));
             return;
         }
         const target = this.getEditableSelected();
@@ -867,7 +1135,7 @@ class SudokuGame {
         if (this.isPaused || this.isSolved || this.isGameOver || this.modalOpen) return;
         const move = this.history.pop();
         if (!move) {
-            this.showToast('Nothing to undo');
+            this.showToast(this.t('nothingToUndo'));
             return;
         }
         this.grid[move.row][move.col] = move.prevValue;
@@ -935,7 +1203,7 @@ class SudokuGame {
         this.saveState();
 
         if (!this.checkWin()) {
-            this.showToast(`Hint used · ${MAX_HINTS - this.hintsUsed} left`);
+            this.showToast(this.t('hintUsedToast', { left: MAX_HINTS - this.hintsUsed }));
         }
     }
 
@@ -944,12 +1212,12 @@ class SudokuGame {
         if (this.isPaused || this.isSolved || this.isGameOver || this.modalOpen) return;
         this.showModal({
             icon: ICONS.help,
-            title: 'Reveal the solution?',
-            text: 'This will fill in every remaining cell and end this round.',
+            title: this.t('revealTitle'),
+            text: this.t('revealText'),
             dismissible: true,
             actions: [
-                { label: 'Cancel', variant: 'ghost', onClick: () => {} },
-                { label: 'Reveal', variant: 'primary', onClick: () => this.revealSolution() },
+                { label: this.t('cancel'), variant: 'ghost', onClick: () => {} },
+                { label: this.t('reveal'), variant: 'primary', onClick: () => this.revealSolution() },
             ],
         });
     }
@@ -969,7 +1237,7 @@ class SudokuGame {
         this.stopTimer();
         this.clearSavedState();
         this.renderAll();
-        this.showToast('Solution revealed');
+        this.showToast(this.t('solutionRevealed'));
     }
 
     checkWin() {
@@ -991,20 +1259,20 @@ class SudokuGame {
         this.showModal({
             icon: ICONS.trophy,
             iconClass: 'success',
-            title: 'Puzzle solved!',
+            title: this.t('solvedTitle'),
             text: bestInfo.isNew
-                ? `${meta.label} complete — new personal best!`
-                : `${meta.label} complete. Every cell is in its place.`,
+                ? this.t('solvedNewBest', { level: meta.label })
+                : this.t('solvedNormal', { level: meta.label }),
             dismissible: true,
             stats: [
-                { label: 'Time', value: formatTime(this.timer) },
-                { label: 'Score', value: String(this.score) },
-                { label: 'Mistakes', value: `${this.mistakes}/${MAX_MISTAKES}` },
-                { label: 'Best', value: formatTime(bestInfo.best) },
+                { label: this.t('statTime'), value: formatTime(this.timer) },
+                { label: this.t('statScore'), value: String(this.score) },
+                { label: this.t('statMistakes'), value: `${this.mistakes}/${MAX_MISTAKES}` },
+                { label: this.t('statBest'), value: formatTime(bestInfo.best) },
             ],
             actions: [
-                { label: 'Close', variant: 'ghost', onClick: () => {} },
-                { label: 'New Game', variant: 'primary', onClick: () => this.newGame() },
+                { label: this.t('close'), variant: 'ghost', onClick: () => {} },
+                { label: this.t('newGame'), variant: 'primary', onClick: () => this.newGame() },
             ],
         });
         return true;
@@ -1037,18 +1305,18 @@ class SudokuGame {
         this.showModal({
             icon: ICONS.xCircle,
             iconClass: 'danger',
-            title: 'Game over',
-            text: 'Three mistakes — this round is over.',
+            title: this.t('gameOverTitle'),
+            text: this.t('gameOverText'),
             dismissible: false,
             stats: [
-                { label: 'Difficulty', value: meta.label },
-                { label: 'Time', value: formatTime(this.timer) },
-                { label: 'Score', value: String(this.score) },
-                { label: 'Mistakes', value: `${this.mistakes}/${MAX_MISTAKES}` },
+                { label: this.t('statDifficulty'), value: meta.label },
+                { label: this.t('statTime'), value: formatTime(this.timer) },
+                { label: this.t('statScore'), value: String(this.score) },
+                { label: this.t('statMistakes'), value: `${this.mistakes}/${MAX_MISTAKES}` },
             ],
             actions: [
-                { label: 'Close', variant: 'ghost', onClick: () => {} },
-                { label: 'Try Again', variant: 'primary', onClick: () => this.newGame() },
+                { label: this.t('close'), variant: 'ghost', onClick: () => {} },
+                { label: this.t('tryAgain'), variant: 'primary', onClick: () => this.newGame() },
             ],
         });
     }
@@ -1320,6 +1588,7 @@ class SudokuGame {
         }
 
         if (this.modalOpen) return;
+        if (this.currentView !== 'play') return;
 
         if (event.ctrlKey || event.metaKey) {
             if (event.key.toLowerCase() === 'z') {

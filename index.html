@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="vi" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -33,8 +33,19 @@
                     <p>Classic logic, elevated.</p>
                 </div>
             </div>
+
+            <nav class="main-nav" aria-label="Sections">
+                <button class="nav-tab active" type="button" data-view="play">Play</button>
+                <button class="nav-tab" type="button" data-view="gym">Gym</button>
+                <button class="nav-tab" type="button" data-view="almanac">Almanac</button>
+            </nav>
+
             <div class="topbar-actions">
-                <button class="icon-btn" id="theme-btn" type="button" title="Toggle theme" aria-label="Toggle theme">
+                <div class="lang-switch" role="group" aria-label="Language">
+                    <button class="lang-btn active" type="button" data-lang="vi" aria-pressed="true">VI</button>
+                    <button class="lang-btn" type="button" data-lang="en" aria-pressed="false">EN</button>
+                </div>
+                <button class="icon-btn" id="theme-btn" type="button" title="Toggle theme" aria-label="Toggle theme" data-i18n-title="themeTitle">
                     <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                         <circle cx="12" cy="12" r="4"/>
                         <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
@@ -46,123 +57,145 @@
             </div>
         </header>
 
-        <div class="game-layout">
-            <div class="board-column">
-                <nav class="difficulty-tabs" aria-label="Difficulty">
-                    <span class="difficulty-label">Difficulty:</span>
-                    <button class="difficulty-tab active" type="button" data-difficulty="easy">Easy</button>
-                    <button class="difficulty-tab" type="button" data-difficulty="medium">Medium</button>
-                    <button class="difficulty-tab" type="button" data-difficulty="hard">Hard</button>
-                    <button class="difficulty-tab" type="button" data-difficulty="expert">Expert</button>
-                    <button class="difficulty-tab" type="button" data-difficulty="master">Master</button>
-                    <button class="difficulty-tab" type="button" data-difficulty="insane">Insane</button>
-                </nav>
+        <section class="page-view" id="view-play">
+            <div class="game-layout">
+                <div class="board-column">
+                    <nav class="difficulty-tabs" aria-label="Difficulty">
+                        <span class="difficulty-label" data-i18n="difficultyLabel">Difficulty:</span>
+                        <button class="difficulty-tab active" type="button" data-difficulty="easy">Easy</button>
+                        <button class="difficulty-tab" type="button" data-difficulty="medium">Medium</button>
+                        <button class="difficulty-tab" type="button" data-difficulty="hard">Hard</button>
+                        <button class="difficulty-tab" type="button" data-difficulty="expert">Expert</button>
+                        <button class="difficulty-tab" type="button" data-difficulty="master">Master</button>
+                        <button class="difficulty-tab" type="button" data-difficulty="insane">Insane</button>
+                    </nav>
 
-                <section class="board-shell" id="board-shell" aria-label="Sudoku board">
-                    <div class="sudoku-grid" id="grid" role="grid" aria-label="Sudoku grid"></div>
-                    <div class="board-overlay" id="pause-overlay" hidden>
-                        <div class="overlay-card">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                <circle cx="12" cy="12" r="10"/>
-                                <path d="M10 8v8M14 8v8"/>
-                            </svg>
-                            <p>Game paused</p>
-                            <button class="primary-btn" id="resume-btn" type="button">Resume</button>
+                    <section class="board-shell" id="board-shell" aria-label="Sudoku board">
+                        <div class="sudoku-grid" id="grid" role="grid" aria-label="Sudoku grid"></div>
+                        <div class="board-overlay" id="pause-overlay" hidden>
+                            <div class="overlay-card">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <path d="M10 8v8M14 8v8"/>
+                                </svg>
+                                <p data-i18n="gamePaused">Game paused</p>
+                                <button class="primary-btn" id="resume-btn" type="button" data-i18n="resume">Resume</button>
+                            </div>
                         </div>
-                    </div>
-                </section>
+                    </section>
 
-                <div class="progress-track" id="progress-track" role="progressbar" aria-label="Puzzle progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                    <div class="progress-fill" id="progress-fill"></div>
+                    <div class="progress-track" id="progress-track" role="progressbar" aria-label="Puzzle progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                </div>
+
+                <div class="side-column">
+                    <section class="hud" aria-label="Game statistics">
+                        <div class="stat-card" id="mistakes-card">
+                            <span class="stat-label" data-i18n="mistakes">Mistakes</span>
+                            <span class="stat-value" id="mistakes">0/3</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label" data-i18n="score">Score</span>
+                            <span class="stat-value" id="score">0</span>
+                        </div>
+                        <div class="stat-card stat-time">
+                            <span class="stat-label" data-i18n="time">Time</span>
+                            <div class="timer-row">
+                                <span class="stat-value" id="timer">00:00</span>
+                                <button class="icon-btn small" id="pause-btn" type="button" aria-label="Pause game" title="Pause (P)">
+                                    <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor">
+                                        <rect x="7" y="5" width="3.5" height="14" rx="1.2"/>
+                                        <rect x="13.5" y="5" width="3.5" height="14" rx="1.2"/>
+                                    </svg>
+                                    <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M8 5.5v13a1 1 0 0 0 1.52.85l10-6.5a1 1 0 0 0 0-1.7l-10-6.5A1 1 0 0 0 8 5.5z"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="tools" aria-label="Game tools">
+                        <button class="tool-btn" id="undo-btn" type="button" title="Undo (Ctrl+Z)" aria-label="Undo" data-i18n-title="undoTitle">
+                            <span class="tool-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M9 14 4 9l5-5"/>
+                                    <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>
+                                </svg>
+                            </span>
+                        </button>
+                        <button class="tool-btn" id="erase-btn" type="button" title="Erase (Backspace)" aria-label="Erase" data-i18n-title="eraseTitle">
+                            <span class="tool-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L12 21"/>
+                                    <path d="M22 21H7"/>
+                                    <path d="m5 11 9 9"/>
+                                </svg>
+                            </span>
+                        </button>
+                        <button class="tool-btn" id="notes-btn" type="button" aria-pressed="false" title="Notes (N)" aria-label="Notes" data-i18n-title="notesTitle">
+                            <span class="tool-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 20h9"/>
+                                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                                </svg>
+                            </span>
+                            <span class="tool-badge" id="notes-state">Off</span>
+                        </button>
+                        <button class="tool-btn" id="hint-btn" type="button" title="Hint (H)" aria-label="Hint">
+                            <span class="tool-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M9 18h6"/>
+                                    <path d="M10 22h4"/>
+                                    <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/>
+                                </svg>
+                            </span>
+                            <span class="tool-badge hint-badge" id="hint-state">3</span>
+                        </button>
+                    </section>
+
+                    <section class="number-pad" id="number-pad" aria-label="Numbers">
+                        <button class="number-btn" type="button" data-number="1"><span class="num-value">1</span><span class="num-count">9</span></button>
+                        <button class="number-btn" type="button" data-number="2"><span class="num-value">2</span><span class="num-count">9</span></button>
+                        <button class="number-btn" type="button" data-number="3"><span class="num-value">3</span><span class="num-count">9</span></button>
+                        <button class="number-btn" type="button" data-number="4"><span class="num-value">4</span><span class="num-count">9</span></button>
+                        <button class="number-btn" type="button" data-number="5"><span class="num-value">5</span><span class="num-count">9</span></button>
+                        <button class="number-btn" type="button" data-number="6"><span class="num-value">6</span><span class="num-count">9</span></button>
+                        <button class="number-btn" type="button" data-number="7"><span class="num-value">7</span><span class="num-count">9</span></button>
+                        <button class="number-btn" type="button" data-number="8"><span class="num-value">8</span><span class="num-count">9</span></button>
+                        <button class="number-btn" type="button" data-number="9"><span class="num-value">9</span><span class="num-count">9</span></button>
+                    </section>
+
+                    <button class="primary-btn new-game-btn" id="new-game-btn" type="button" data-i18n="newGame">New Game</button>
+
+                    <footer class="footer">
+                        <p class="tip" id="tip-text"></p>
+                        <button class="link-btn" id="solve-btn" type="button" data-i18n="revealSolution">Reveal solution</button>
+                    </footer>
                 </div>
             </div>
+        </section>
 
-            <div class="side-column">
-                <section class="hud" aria-label="Game statistics">
-                    <div class="stat-card" id="mistakes-card">
-                        <span class="stat-label">Mistakes</span>
-                        <span class="stat-value" id="mistakes">0/3</span>
-                    </div>
-                    <div class="stat-card">
-                        <span class="stat-label">Score</span>
-                        <span class="stat-value" id="score">0</span>
-                    </div>
-                    <div class="stat-card stat-time">
-                        <span class="stat-label">Time</span>
-                        <div class="timer-row">
-                            <span class="stat-value" id="timer">00:00</span>
-                            <button class="icon-btn small" id="pause-btn" type="button" aria-label="Pause game" title="Pause (P)">
-                                <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor">
-                                    <rect x="7" y="5" width="3.5" height="14" rx="1.2"/>
-                                    <rect x="13.5" y="5" width="3.5" height="14" rx="1.2"/>
-                                </svg>
-                                <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor">
-                                    <path d="M8 5.5v13a1 1 0 0 0 1.52.85l10-6.5a1 1 0 0 0 0-1.7l-10-6.5A1 1 0 0 0 8 5.5z"/>
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="tools" aria-label="Game tools">
-                    <button class="tool-btn" id="undo-btn" type="button" title="Undo (Ctrl+Z)" aria-label="Undo">
-                        <span class="tool-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M9 14 4 9l5-5"/>
-                                <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>
-                            </svg>
-                        </span>
-                    </button>
-                    <button class="tool-btn" id="erase-btn" type="button" title="Erase (Backspace)" aria-label="Erase">
-                        <span class="tool-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L12 21"/>
-                                <path d="M22 21H7"/>
-                                <path d="m5 11 9 9"/>
-                            </svg>
-                        </span>
-                    </button>
-                    <button class="tool-btn" id="notes-btn" type="button" aria-pressed="false" title="Notes (N)" aria-label="Notes">
-                        <span class="tool-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M12 20h9"/>
-                                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
-                            </svg>
-                        </span>
-                        <span class="tool-badge" id="notes-state">Off</span>
-                    </button>
-                    <button class="tool-btn" id="hint-btn" type="button" title="Hint (H)" aria-label="Hint">
-                        <span class="tool-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M9 18h6"/>
-                                <path d="M10 22h4"/>
-                                <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/>
-                            </svg>
-                        </span>
-                        <span class="tool-badge hint-badge" id="hint-state">3</span>
-                    </button>
-                </section>
-
-                <section class="number-pad" id="number-pad" aria-label="Numbers">
-                    <button class="number-btn" type="button" data-number="1"><span class="num-value">1</span><span class="num-count">9</span></button>
-                    <button class="number-btn" type="button" data-number="2"><span class="num-value">2</span><span class="num-count">9</span></button>
-                    <button class="number-btn" type="button" data-number="3"><span class="num-value">3</span><span class="num-count">9</span></button>
-                    <button class="number-btn" type="button" data-number="4"><span class="num-value">4</span><span class="num-count">9</span></button>
-                    <button class="number-btn" type="button" data-number="5"><span class="num-value">5</span><span class="num-count">9</span></button>
-                    <button class="number-btn" type="button" data-number="6"><span class="num-value">6</span><span class="num-count">9</span></button>
-                    <button class="number-btn" type="button" data-number="7"><span class="num-value">7</span><span class="num-count">9</span></button>
-                    <button class="number-btn" type="button" data-number="8"><span class="num-value">8</span><span class="num-count">9</span></button>
-                    <button class="number-btn" type="button" data-number="9"><span class="num-value">9</span><span class="num-count">9</span></button>
-                </section>
-
-                <button class="primary-btn new-game-btn" id="new-game-btn" type="button">New Game</button>
-
-                <footer class="footer">
-                    <p class="tip"><kbd>1</kbd>–<kbd>9</kbd> fill · <kbd>N</kbd> notes · <kbd>⌫</kbd> erase · <kbd>P</kbd> pause</p>
-                    <button class="link-btn" id="solve-btn" type="button">Reveal solution</button>
-                </footer>
+        <section class="page-view" id="view-gym" hidden>
+            <div class="page-head">
+                <p class="eyebrow">Training Ground</p>
+                <h2 class="page-title">Sudoku Gym</h2>
+                <p class="page-lead" id="gym-lead"></p>
             </div>
-        </div>
+            <div class="gym-filters" id="gym-filters" role="tablist" aria-label="Technique level"></div>
+            <div class="gym-list" id="gym-list"></div>
+        </section>
+
+        <section class="page-view" id="view-almanac" hidden>
+            <div class="page-head">
+                <p class="eyebrow">Reference &amp; Research</p>
+                <h2 class="page-title">Sudoku Almanac</h2>
+                <p class="page-lead" id="almanac-lead"></p>
+            </div>
+            <div class="almanac-facts" id="almanac-facts"></div>
+            <div class="almanac-body" id="almanac-body"></div>
+        </section>
     </main>
 
     <div class="modal-backdrop" id="modal-backdrop" hidden>
@@ -178,6 +211,7 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <canvas id="confetti-canvas" aria-hidden="true"></canvas>
 
+    <script src="content.js"></script>
     <script src="script.js"></script>
 </body>
 </html>
