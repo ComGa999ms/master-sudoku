@@ -19,6 +19,10 @@ const ICONS = {
     trophy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>',
     xCircle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>',
     help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>',
+    bulb: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>',
+    eraser: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L12 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>',
+    eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7S18 19 12 19s-9.5-7-9.5-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
+    refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>',
 };
 
 /* ---------- Small helpers ---------- */
@@ -94,6 +98,7 @@ class SudokuGame {
         this.confettiFrame = null;
         this.modalOpen = false;
         this.modalDismissible = true;
+        this.activeHint = null;
         this.currentView = 'play';
         this.quizState = this.createQuizState();
         this.completedLessons = this.loadGymProgress();
@@ -141,6 +146,12 @@ class SudokuGame {
         this.notesStateEl = document.getElementById('notes-state');
         this.hintBtn = document.getElementById('hint-btn');
         this.hintStateEl = document.getElementById('hint-state');
+        this.hintPanel = document.getElementById('hint-panel');
+        this.hintStepBadge = document.getElementById('hint-step-badge');
+        this.hintText = document.getElementById('hint-text');
+        this.hintSteps = document.getElementById('hint-steps');
+        this.hintNextBtn = document.getElementById('hint-next-btn');
+        this.hintCloseBtn = document.getElementById('hint-close-btn');
         this.solveBtn = document.getElementById('solve-btn');
         this.numberBtns = Array.from(document.querySelectorAll('.number-btn'));
         this.modalBackdrop = document.getElementById('modal-backdrop');
@@ -159,7 +170,6 @@ class SudokuGame {
         this.gymGlossary = document.getElementById('gym-glossary');
         this.lessonNav = document.getElementById('lesson-nav');
         this.lessonStage = document.getElementById('lesson-stage');
-        this.lessonControls = document.getElementById('lesson-controls');
         this.almanacBody = document.getElementById('almanac-body');
         this.tipEl = document.getElementById('tip-text');
     }
@@ -274,6 +284,7 @@ class SudokuGame {
         this.renderGym();
         this.renderAlmanac();
         if (this.solution) {
+            this.updateHintPanel();
             this.updateControls();
             this.updateNotesButton();
             this.updatePauseUI();
@@ -283,6 +294,10 @@ class SudokuGame {
     switchView(view) {
         if (!['play', 'gym', 'almanac'].includes(view) || this.currentView === view) return;
         if (this.currentView === 'play' && view !== 'play') {
+            if (this.activeHint) {
+                this.activeHint = null;
+                this.renderAll();
+            }
             if (this.puzzle && !this.isPaused && !this.isSolved && !this.isGameOver) {
                 this.togglePause(true);
             }
@@ -650,6 +665,10 @@ class SudokuGame {
         const nextAction = state.solved && localIndex < levelItems.length - 1
             ? `<button class="quiz-action primary-action" type="button" data-action="next">${escapeHtml(this.t('nextLesson'))} →</button>`
             : '';
+        const hintTitle = escapeHtml(this.t('hintAction'));
+        const eraseTitle = escapeHtml(this.t('eraseAction'));
+        const revealTitle = escapeHtml(this.t('showAnswer'));
+        const newTitle = escapeHtml(this.t('newScenario'));
         return `<aside class="lesson-card guided-panel">
             <div class="trick-head"><span class="level-pill ${trick.level}">Guided Play</span></div>
             <h3 class="guided-title">Guided Play</h3>
@@ -659,23 +678,25 @@ class SudokuGame {
             ${hintsHtml}
             <div class="quiz-feedback${feedbackClass}" role="status" aria-live="polite">${feedbackHtml}</div>
             <div class="quiz-actions">
-                <button class="quiz-action" type="button" data-action="hint"${locked ? ' disabled' : ''}>${escapeHtml(this.t('hintAction'))}</button>
-                <button class="quiz-action" type="button" data-action="erase"${locked ? ' disabled' : ''}>${escapeHtml(this.t('eraseAction'))}</button>
-                <button class="quiz-action" type="button" data-action="reveal"${locked ? ' disabled' : ''}>${escapeHtml(this.t('showAnswer'))}</button>
-                <button class="quiz-action" type="button" data-action="new">${escapeHtml(this.t('newScenario'))}</button>
+                <button class="quiz-action guided-tool" type="button" data-action="hint" title="${hintTitle}" aria-label="${hintTitle}"${locked ? ' disabled' : ''}>${ICONS.bulb}</button>
+                <button class="quiz-action guided-tool" type="button" data-action="erase" title="${eraseTitle}" aria-label="${eraseTitle}"${locked ? ' disabled' : ''}>${ICONS.eraser}</button>
+                <button class="quiz-action guided-tool" type="button" data-action="reveal" title="${revealTitle}" aria-label="${revealTitle}"${locked ? ' disabled' : ''}>${ICONS.eye}</button>
+                <button class="quiz-action guided-tool" type="button" data-action="new" title="${newTitle}" aria-label="${newTitle}">${ICONS.refresh}</button>
                 ${nextAction}
             </div>
+            ${this.renderLessonControls()}
         </aside>`;
     }
 
     renderLessonControls() {
-        if (!this.lessonControls) return;
         const items = this.getLevelLessons(this.gymLevel);
         const total = items.length;
         const localIndex = items.findIndex(item => item.index === this.lessonIndex);
-        this.lessonControls.innerHTML = `<button class="lesson-step-btn" type="button" data-step="-1"${localIndex <= 0 ? ' disabled' : ''}>← ${escapeHtml(this.t('prevLesson'))}</button>
+        return `<div class="lesson-controls">
+            <button class="lesson-step-btn" type="button" data-step="-1"${localIndex <= 0 ? ' disabled' : ''}>← ${escapeHtml(this.t('prevLesson'))}</button>
             <span class="lesson-step-info">Lesson ${localIndex + 1} / ${total}</span>
-            <button class="lesson-step-btn primary" type="button" data-step="1"${localIndex >= total - 1 ? ' disabled' : ''}>${escapeHtml(this.t('nextLesson'))} →</button>`;
+            <button class="lesson-step-btn primary" type="button" data-step="1"${localIndex >= total - 1 ? ' disabled' : ''}>${escapeHtml(this.t('nextLesson'))} →</button>
+        </div>`;
     }
 
     renderGym() {
@@ -688,7 +709,6 @@ class SudokuGame {
         this.renderGlossary();
         this.renderLessonNav();
         this.lessonStage.innerHTML = this.renderLessonTheory(trick, this.lessonIndex) + this.renderLessonGuided(trick);
-        this.renderLessonControls();
     }
 
     renderDiagram(diagram, options = {}) {
@@ -851,6 +871,8 @@ class SudokuGame {
         this.eraseBtn.addEventListener('click', () => this.erase());
         this.notesBtn.addEventListener('click', () => this.toggleNotesMode());
         this.hintBtn.addEventListener('click', () => this.hint());
+        this.hintNextBtn.addEventListener('click', () => this.advanceHint());
+        this.hintCloseBtn.addEventListener('click', () => this.closeHintWalkthrough());
         this.solveBtn.addEventListener('click', () => this.promptSolve());
         this.newGameBtn.addEventListener('click', () => this.newGame());
         this.themeBtn.addEventListener('click', () => this.toggleTheme());
@@ -894,6 +916,11 @@ class SudokuGame {
                 this.handleGuidedNumber(Number(numberBtn.dataset.number));
                 return;
             }
+            const stepBtn = event.target.closest('.lesson-step-btn');
+            if (stepBtn) {
+                if (!stepBtn.disabled) this.goToLesson(this.lessonIndex + Number(stepBtn.dataset.step));
+                return;
+            }
             const action = event.target.closest('.quiz-action');
             if (!action || action.disabled) return;
             if (action.dataset.action === 'hint') this.showGymHint();
@@ -901,12 +928,6 @@ class SudokuGame {
             if (action.dataset.action === 'reveal') this.revealQuiz();
             if (action.dataset.action === 'new') this.newGymScenario();
             if (action.dataset.action === 'next') this.goToLesson(this.lessonIndex + 1);
-        });
-
-        this.lessonControls.addEventListener('click', event => {
-            const btn = event.target.closest('.lesson-step-btn');
-            if (!btn || btn.disabled) return;
-            this.goToLesson(this.lessonIndex + Number(btn.dataset.step));
         });
 
         document.addEventListener('keydown', event => this.handleKeydown(event));
@@ -919,6 +940,7 @@ class SudokuGame {
     }
 
     newGame() {
+        this.activeHint = null;
         this.stopTimer();
         this.hideModal();
         this.isPaused = false;
@@ -954,6 +976,7 @@ class SudokuGame {
         this.updateDifficultyTabs();
         this.updateHUD();
         this.renderBoard();
+        this.updateHintPanel();
         this.updateNumberPad();
         this.updateControls();
         this.updateNotesButton();
@@ -1029,9 +1052,20 @@ class SudokuGame {
         const conflicts = this.findConflicts();
         const selected = this.selected;
         const selectedValue = selected ? this.grid[selected.row][selected.col] : 0;
+        const hint = this.activeHint;
+        const hintStep = hint && hint.steps[hint.stepIndex] ? hint.steps[hint.stepIndex] : null;
+        const hintArea = hintStep && hintStep.area ? hintStep.area : null;
+        const hintBlockers = hintStep && hintStep.blockers ? hintStep.blockers : null;
+        const hintNotes = hintStep && hintStep.notes ? hintStep.notes : null;
+        const hintPreview = hintStep && hintStep.preview ? hintStep.preview : null;
+        const hintFocus = hintStep && hintStep.focus ? hintStep.focus : 0;
+        const hintAnswerIndex = hintStep && hintStep.answer && hintPreview
+            ? Number(Object.keys(hintPreview)[0])
+            : -1;
 
         for (let r = 0; r < 9; r++) {
             for (let c = 0; c < 9; c++) {
+                const index = r * 9 + c;
                 const cell = this.cellEls[r][c];
                 const value = this.grid[r][c];
                 const given = this.puzzle[r][c] !== 0;
@@ -1045,6 +1079,11 @@ class SudokuGame {
                         Math.floor(selected.col / 3) === Math.floor(c / 3))
                 );
                 const sameNumber = selectedValue !== 0 && value === selectedValue && !isSelected;
+                const previewValue = hintPreview && hintPreview[index] !== undefined ? hintPreview[index] : null;
+                const displayValue = value !== 0 ? String(value) : (previewValue !== null ? String(previewValue) : '');
+                const hintNoteMask = hintNotes && hintNotes[index] !== undefined ? hintNotes[index] : null;
+                const noteMask = hintNoteMask !== null ? hintNoteMask : this.notes[r][c];
+                const hasHintNote = hintNoteMask !== null && displayValue === '';
 
                 cell.classList.toggle('given', given);
                 cell.classList.toggle('locked', given || correctUser);
@@ -1052,18 +1091,22 @@ class SudokuGame {
                 cell.classList.toggle('peer', isPeer);
                 cell.classList.toggle('same-number', sameNumber);
                 cell.classList.toggle('error', wrong);
-                cell.classList.toggle('conflict', conflicts.has(r * 9 + c));
+                cell.classList.toggle('conflict', conflicts.has(index));
                 cell.classList.toggle('revealed', this.revealed && !given && value !== 0);
-                cell.classList.toggle('has-value', value !== 0);
+                cell.classList.toggle('has-value', displayValue !== '');
+                cell.classList.toggle('hint-area', !!(hintArea && hintArea.has(index)));
+                cell.classList.toggle('hint-blocker', !!(hintBlockers && hintBlockers.has(index)));
+                cell.classList.toggle('hint-focus', hintFocus === index);
+                cell.classList.toggle('hint-answer', hintAnswerIndex === index);
+                cell.classList.toggle('hint-notes', hasHintNote);
 
-                this.valueEls[r][c].textContent = value !== 0 ? String(value) : '';
-                const noteMask = this.notes[r][c];
+                this.valueEls[r][c].textContent = displayValue;
                 for (let n = 1; n <= 9; n++) {
-                    const show = value === 0 && (noteMask & (1 << (n - 1))) !== 0;
+                    const show = displayValue === '' && (noteMask & (1 << (n - 1))) !== 0;
                     this.noteEls[r][c][n - 1].classList.toggle('shown', show);
                 }
 
-                cell.setAttribute('aria-label', `Row ${r + 1}, column ${c + 1}${value ? `, ${value}` : ', empty'}`);
+                cell.setAttribute('aria-label', `Row ${r + 1}, column ${c + 1}${displayValue ? `, ${displayValue}` : ', empty'}`);
             }
         }
     }
@@ -1098,9 +1141,37 @@ class SudokuGame {
         this.pauseBtn.disabled = this.isSolved || this.isGameOver;
         const hintsLeft = MAX_HINTS - this.hintsUsed;
         this.hintStateEl.textContent = String(hintsLeft);
+        this.hintBtn.classList.toggle('active', !!this.activeHint);
         const hintTitle = this.t('hintTitleWithLeft', { left: hintsLeft });
         this.hintBtn.title = hintTitle;
         this.hintBtn.setAttribute('aria-label', hintTitle);
+    }
+
+    updateHintPanel() {
+        if (!this.hintPanel) return;
+        const hint = this.activeHint;
+        if (!hint) {
+            this.hintPanel.hidden = true;
+            this.hintText.textContent = '';
+            this.hintSteps.innerHTML = '';
+            this.hintNextBtn.textContent = '';
+            return;
+        }
+        const step = hint.steps[hint.stepIndex];
+        const total = hint.steps.length;
+        this.hintPanel.hidden = false;
+        this.hintStepBadge.textContent = this.t('hintStepLabel', { n: hint.stepIndex + 1, total });
+        this.hintText.textContent = this.pickLang(step.text);
+        this.hintSteps.innerHTML = hint.steps
+            .map((_, i) => `<span class="hint-dot${i === hint.stepIndex ? ' active' : ''}${i < hint.stepIndex ? ' done' : ''}"></span>`)
+            .join('');
+        const finalStep = hint.stepIndex === total - 1;
+        this.hintNextBtn.textContent = finalStep
+            ? this.t('hintApply', { digit: hint.digit })
+            : this.t('hintNext');
+        const closeLabel = this.t('hintCloseTitle');
+        this.hintCloseBtn.title = closeLabel;
+        this.hintCloseBtn.setAttribute('aria-label', closeLabel);
     }
 
     updateNotesButton() {
@@ -1124,6 +1195,12 @@ class SudokuGame {
     /* ---------- Selection & input ---------- */
     selectCell(row, col) {
         if (this.isPaused || this.isGameOver) return;
+        if (this.activeHint && (!this.selected || this.selected.row !== row || this.selected.col !== col)) {
+            this.activeHint = null;
+            this.selected = { row, col };
+            this.renderAll();
+            return;
+        }
         this.selected = { row, col };
         this.renderBoard();
     }
@@ -1165,6 +1242,7 @@ class SudokuGame {
         const target = this.getEditableSelected();
         if (!target) return;
 
+        this.activeHint = null;
         const { row, col } = target;
         const currentValue = this.grid[row][col];
         const currentNotes = this.notes[row][col];
@@ -1336,6 +1414,7 @@ class SudokuGame {
         const prevValue = this.grid[row][col];
         const prevNotes = this.notes[row][col];
         if (prevValue === 0 && prevNotes === 0) return;
+        this.activeHint = null;
 
         this.history.push({
             type: 'erase',
@@ -1359,6 +1438,7 @@ class SudokuGame {
             this.showToast(this.t('nothingToUndo'));
             return;
         }
+        this.activeHint = null;
         this.grid[move.row][move.col] = move.prevValue;
         this.notes[move.row][move.col] = move.prevNotes;
         if (Array.isArray(move.notesChanges)) {
@@ -1375,33 +1455,54 @@ class SudokuGame {
     hint() {
         if (this.isPaused || this.isSolved || this.isGameOver || this.modalOpen) return;
         if (this.hintsUsed >= MAX_HINTS) return;
-
-        const candidates = [];
-        for (let r = 0; r < 9; r++) {
-            for (let c = 0; c < 9; c++) {
-                if (this.puzzle[r][c] === 0 && this.grid[r][c] !== this.solution[r][c]) {
-                    candidates.push({ row: r, col: c });
-                }
-            }
+        if (this.activeHint) {
+            this.advanceHint();
+            return;
         }
-        if (!candidates.length) return;
+        const selectedIndex = this.selected ? this.selected.row * 9 + this.selected.col : null;
+        const walkthrough = window.SUDOKU_HINT_ENGINE.buildHint({
+            grid: this.grid,
+            solution: this.solution,
+            selected: selectedIndex,
+        });
+        if (!walkthrough) return;
+        this.activeHint = {
+            ...walkthrough,
+            stepIndex: 0,
+            steps: walkthrough.steps.map(step => ({
+                ...step,
+                area: step.area instanceof Set ? step.area : new Set(step.area || []),
+                blockers: step.blockers instanceof Set ? step.blockers : new Set(step.blockers || []),
+            })),
+        };
+        this.selected = { row: walkthrough.row, col: walkthrough.col };
+        this.renderAll();
+    }
 
-        let target = null;
-        if (this.selected) {
-            const { row, col } = this.selected;
-            if (this.puzzle[row][col] === 0 && this.grid[row][col] !== this.solution[row][col]) {
-                target = { row, col };
-            }
+    advanceHint() {
+        if (!this.activeHint) return;
+        if (this.activeHint.stepIndex < this.activeHint.steps.length - 1) {
+            this.activeHint.stepIndex++;
+            this.renderAll();
+        } else {
+            this.applyHintWalkthrough();
         }
-        if (!target) {
-            target = candidates[Math.floor(Math.random() * candidates.length)];
-        }
+    }
 
-        const { row, col } = target;
+    closeHintWalkthrough() {
+        if (!this.activeHint) return;
+        this.activeHint = null;
+        this.renderAll();
+    }
+
+    applyHintWalkthrough() {
+        const hint = this.activeHint;
+        if (!hint) return;
+        const { row, col, digit } = hint;
         const prevValue = this.grid[row][col];
         const prevNotes = this.notes[row][col];
-        const correctNumber = this.solution[row][col];
         const scoreBefore = this.score;
+        const correctNumber = digit;
         const notesChanges = this.clearPeerNotes(row, col, correctNumber);
 
         this.grid[row][col] = correctNumber;
@@ -1418,6 +1519,7 @@ class SudokuGame {
             notesChanges,
         });
         this.selected = { row, col };
+        this.activeHint = null;
         this.animateCell(row, col, 'pop');
         this.flashCompletedSections(row, col);
         this.renderAll();
@@ -1452,6 +1554,7 @@ class SudokuGame {
                 this.notes[r][c] = 0;
             }
         }
+        this.activeHint = null;
         this.revealed = true;
         this.isSolved = true;
         this.selected = null;
@@ -1468,6 +1571,7 @@ class SudokuGame {
             }
         }
 
+        this.activeHint = null;
         this.isSolved = true;
         this.selected = null;
         this.stopTimer();
@@ -1517,6 +1621,7 @@ class SudokuGame {
 
     gameOver() {
         if (this.isGameOver) return;
+        this.activeHint = null;
         this.isGameOver = true;
         this.stopTimer();
         this.clearSavedState();
@@ -1549,13 +1654,12 @@ class SudokuGame {
         if (next === this.isPaused) return;
         this.isPaused = next;
         if (this.isPaused) {
+            this.activeHint = null;
             this.stopTimer();
         } else {
             this.startTimer();
         }
-        this.updatePauseUI();
-        this.updateControls();
-        this.updateNumberPad();
+        this.renderAll();
         this.saveState();
     }
 
@@ -1672,6 +1776,7 @@ class SudokuGame {
         this.isSolved = false;
         this.isGameOver = false;
         this.revealed = false;
+        this.activeHint = null;
 
         this.renderAll();
         this.startTimer();
@@ -1797,6 +1902,10 @@ class SudokuGame {
     /* ---------- Keyboard ---------- */
     handleKeydown(event) {
         if (event.key === 'Escape') {
+            if (this.activeHint) {
+                this.closeHintWalkthrough();
+                return;
+            }
             if (this.modalOpen) {
                 if (this.modalDismissible) this.hideModal();
                 return;

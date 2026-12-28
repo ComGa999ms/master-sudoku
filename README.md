@@ -14,7 +14,8 @@ The app has three sections:
 
 - Six difficulty levels: Easy, Medium, Hard, Expert, Master, Insane.
 - Puzzle generator checks uniqueness with an MRV/bitmask solution counter.
-- Pencil notes (candidates), automatic peer-note cleanup, undo, erase, hints, pause, and reveal solution.
+- Pencil notes (candidates), automatic peer-note cleanup, undo, erase, pause, and reveal solution.
+- **3-step hint walkthrough in Play**: each hint opens a panel that explains the reasoning in three stages with board highlights (unit/peers, blockers/candidates, final answer preview), and only fills the cell when you press the final button. Gym hints remain unlimited and progressive.
 - Score, mistake limit (3), personal best times per difficulty, progress bar, and remaining count per digit.
 - Automatic save/restore of the current game in `localStorage`.
 - Light and dark themes, persisted between visits.

@@ -85,6 +85,18 @@
                         </div>
                     </section>
 
+                    <section class="hint-panel" id="hint-panel" hidden aria-live="polite">
+                        <div class="hint-panel-head">
+                            <span class="hint-step-badge" id="hint-step-badge"></span>
+                            <button class="hint-close-btn" id="hint-close-btn" type="button" aria-label="Close hint">×</button>
+                        </div>
+                        <p class="hint-text" id="hint-text"></p>
+                        <div class="hint-panel-footer">
+                            <div class="hint-steps" id="hint-steps"></div>
+                            <button class="primary-btn hint-next-btn" id="hint-next-btn" type="button"></button>
+                        </div>
+                    </section>
+
                     <div class="progress-track" id="progress-track" role="progressbar" aria-label="Puzzle progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                         <div class="progress-fill" id="progress-fill"></div>
                     </div>
@@ -189,7 +201,6 @@
             <div class="lesson-layout">
                 <div class="lesson-nav" id="lesson-nav" aria-label="Lessons"></div>
                 <div class="lesson-grid" id="lesson-stage"></div>
-                <div class="lesson-controls" id="lesson-controls"></div>
             </div>
         </section>
 
@@ -219,6 +230,7 @@
     <script src="assets/js/data/gym.js"></script>
     <script src="assets/js/data/almanac.js"></script>
     <script src="assets/js/solver.js"></script>
+    <script src="assets/js/hint-engine.js"></script>
     <script src="assets/js/gym-generator.js"></script>
     <script src="assets/js/background.js"></script>
     <script src="assets/js/app.js"></script>
