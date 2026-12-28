@@ -1,16 +1,14 @@
 # Master Sudoku
 
-A browser-based **9×9 Sudoku** app with a clean Sudoku.com-inspired interface, bilingual Vietnamese/English content, a **Sudoku Gym** for learning solving techniques, and a **Sudoku Almanac** covering the history, mathematics, and computer science of the puzzle.
+A browser-based **9×9 Sudoku** app with a clean Sudoku.com-inspired interface, bilingual Vietnamese/English content, a **Sudoku Gym** for learning solving techniques, and a **Sudoku Almanac** covering the history, mathematics, computer science, and variants of the puzzle.
 
 ## Overview
 
-The project now focuses on classic 9×9 Sudoku and is organised into three sections:
+The app has three sections:
 
-- **Play** — a complete Sudoku game with uniquely solvable puzzles, notes, hints, timer, scoring, and progress saving.
+- **Play** — a complete 9×9 Sudoku game with uniquely solvable puzzles, notes, hints, timer, scoring, and progress saving.
 - **Sudoku Gym** — 16 guides and solving techniques grouped into Basic, Intermediate, and Advanced, each with an illustrative 9×9 board, how it works, how to spot it, practical notes, and a practice button.
-- **Sudoku Almanac** — cited notes on Sudoku history, mathematics, computer science, a timeline, and a formal reference list.
-
-The old 16×16 Exact Cover / Dancing Links experiments are no longer part of the game flow. They have been moved to [`archive/16x16/`](archive/16x16/) for reference; the Python scripts there still require `numpy` to run.
+- **Sudoku Almanac** — cited notes on Sudoku history, mathematics, computer science, variants, a timeline, and a formal reference list.
 
 ## Gameplay Features
 
@@ -47,6 +45,7 @@ The Almanac is a bilingual reference page with inline numeric citations:
 - **Origins** — Latin squares, Number Place, Nikoli, Wayne Gould, and the global Sudoku boom.
 - **Mathematics** — counting valid grids, symmetry classes, the 17-clue minimum proof, and difficulty metrics.
 - **Computer Science** — NP-completeness, ASP-completeness, Exact Cover, Dancing Links, and puzzle generation.
+- **Variants** — a list of popular rule and geometry variants such as Mini, X-Sudoku, Killer, Jigsaw, Odd-Even, Greater Than, Consecutive, Arrow, Thermo, XV, Anti-Knight, Anti-King, Windoku, Samurai, Wordoku, and Non-Consecutive.
 - **Timeline** — key milestones from 1783 to 2014.
 - **References** — journal papers, books, and press articles (no ordinary website links).
 
@@ -60,14 +59,22 @@ Quick facts highlighted in the page:
 
 ## Project Structure
 
-| Path | Description |
-|---|---|
-| `index.html` | App shell: header, Play / Gym / Almanac views, modal, canvas |
-| `styles.css` | Sudoku.com-inspired theme, responsive layout, Gym/Almanac styling |
-| `content.js` | Bilingual UI strings, 16 Gym cards with diagrams, Almanac content and references |
-| `script.js` | Game logic, unique puzzle generator, i18n, view switching, Gym/Almanac rendering |
-| `archive/16x16/` | Archived 16×16 `DLX.py`, `gen.py`, sample `chall.txt`, `sol.txt`, `image.png` |
-| `README.md` | Project documentation |
+```
+.
+├── index.html                  # App shell: header, Play / Gym / Almanac views, modal, canvas
+├── assets/
+│   ├── css/
+│   │   └── main.css            # Theme, layout, game board, Gym, and Almanac styles
+│   └── js/
+│       ├── i18n.js             # Bilingual UI strings (VI / EN)
+│       ├── data/
+│       │   ├── gym.js          # Gym cards, options, and 9×9 diagrams
+│       │   └── almanac.js      # Almanac facts, sections, variants, timeline, references
+│       ├── solver.js           # 9×9 solution generator and uniqueness counter
+│       └── app.js              # Game logic, i18n switching, views, Gym/Almanac rendering
+├── archive/                    # Legacy experiments kept for reference; not loaded by the app
+└── README.md
+```
 
 ## Running Locally
 
