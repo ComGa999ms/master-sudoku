@@ -151,8 +151,7 @@ class SudokuGame {
         this.langBtns = Array.from(document.querySelectorAll('.lang-btn'));
         this.gymLead = document.getElementById('gym-lead');
         this.gymGlossary = document.getElementById('gym-glossary');
-        this.lessonSide = document.getElementById('lesson-side');
-        this.lessonMobileNav = document.getElementById('lesson-mobile-nav');
+        this.lessonNav = document.getElementById('lesson-nav');
         this.lessonStage = document.getElementById('lesson-stage');
         this.lessonControls = document.getElementById('lesson-controls');
         this.almanacBody = document.getElementById('almanac-body');
@@ -299,7 +298,15 @@ class SudokuGame {
 
     /* ---------- Sudoku Gym lessons ---------- */
     createQuizState() {
-        return { solved: false, revealed: false, wrong: [], hintStep: 0 };
+        return {
+            solved: false,
+            revealed: false,
+            hintStep: 0,
+            selected: null,
+            entries: {},
+            wrong: {},
+            feedback: '',
+        };
     }
 
     ensureGymScenario() {
@@ -327,7 +334,9 @@ class SudokuGame {
             this.quizState.hintStep += 1;
         } else {
             this.quizState.revealed = true;
-            this.quizState.wrong = [];
+            this.quizState.entries = {};
+            this.quizState.wrong = {};
+            this.quizState.selected = null;
         }
         this.renderGym();
     }
@@ -379,28 +388,56 @@ class SudokuGame {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    handleQuizClick(cellKey) {
+    selectGuidedCell(cellKey) {
+        if (!this.gymScenario) return;
+        if (this.quizState.solved || this.quizState.revealed) return;
+        this.quizState.selected = cellKey;
+        this.quizState.feedback = '';
+        this.renderGym();
+    }
+
+    handleGuidedNumber(num) {
         const trick = this.getCurrentLesson();
         const scenario = this.gymScenario;
         if (!trick || !scenario) return;
         if (this.quizState.solved || this.quizState.revealed) return;
-        const answers = scenario.answers || [];
-        if (answers.includes(cellKey)) {
+        if (!this.quizState.selected) {
+            this.showToast(this.t('selectCellFirst'));
+            return;
+        }
+        const cellKey = this.quizState.selected;
+        const expected = scenario.solution ? scenario.solution[cellKey] : undefined;
+        this.quizState.entries[cellKey] = String(num);
+        if (expected !== undefined && String(expected) === String(num)) {
+            delete this.quizState.wrong[cellKey];
             this.quizState.solved = true;
             this.quizState.revealed = false;
-            this.quizState.wrong = [];
+            this.quizState.feedback = 'success';
             this.completedLessons.add(trick.id);
             this.saveGymProgress();
         } else {
-            this.quizState.wrong = [cellKey];
+            this.quizState.wrong[cellKey] = true;
+            this.quizState.feedback = 'wrong';
         }
+        this.renderGym();
+    }
+
+    eraseGuidedCell() {
+        if (this.quizState.solved || this.quizState.revealed) return;
+        if (!this.quizState.selected) return;
+        const cellKey = this.quizState.selected;
+        delete this.quizState.entries[cellKey];
+        delete this.quizState.wrong[cellKey];
+        this.quizState.feedback = '';
         this.renderGym();
     }
 
     revealQuiz() {
         if (this.quizState.solved) return;
         this.quizState.revealed = true;
-        this.quizState.wrong = [];
+        this.quizState.entries = {};
+        this.quizState.wrong = {};
+        this.quizState.selected = null;
         this.renderGym();
     }
 
@@ -418,51 +455,31 @@ class SudokuGame {
     }
 
     renderLessonNav() {
-        if (!this.lessonSide) return;
+        if (!this.lessonNav) return;
         const levels = ['basic', 'intermediate', 'advanced'];
         const total = GYM_TRICKS.length;
         const doneCount = GYM_TRICKS.filter(trick => this.completedLessons.has(trick.id)).length;
-        const progressHtml = `<div class="lesson-progress">
-            <div class="lesson-progress-label">${doneCount} / ${total} ${escapeHtml(this.t('completedLabel'))}</div>
-            <div class="progress-track"><div class="progress-fill" style="width: ${total ? Math.round((doneCount / total) * 100) : 0}%"></div></div>
-        </div>`;
-
         const groupsHtml = levels.map(level => {
             const items = GYM_TRICKS
                 .map((trick, index) => ({ trick, index }))
                 .filter(item => item.trick.level === level);
             if (!items.length) return '';
-            const list = items.map(({ trick, index }) => {
+            const buttons = items.map(({ trick, index }) => {
                 const active = index === this.lessonIndex;
                 const done = this.completedLessons.has(trick.id);
-                return `<li><button class="lesson-nav-btn${active ? ' active' : ''}${done ? ' done' : ''}" type="button" data-lesson-id="${escapeHtml(trick.id)}">
+                return `<button class="lesson-nav-btn${active ? ' active' : ''}${done ? ' done' : ''}" type="button" role="tab" aria-selected="${active}" data-lesson-id="${escapeHtml(trick.id)}">
                     <span class="lesson-nav-index">${index + 1}</span>
                     <span class="lesson-nav-name">${escapeHtml(trick.title)}</span>
                     <span class="lesson-nav-check" aria-hidden="true">${done ? '✓' : ''}</span>
-                </button></li>`;
+                </button>`;
             }).join('');
-            return `<div class="lesson-group">
-                <h4 class="lesson-group-title">${escapeHtml(LEVEL_LABELS[level] || level)}</h4>
-                <ul class="lesson-list">${list}</ul>
-            </div>`;
+            return `<div class="lesson-strip-group"><span class="lesson-strip-label">${escapeHtml(LEVEL_LABELS[level] || level)}</span>${buttons}</div>`;
         }).join('');
-        this.lessonSide.innerHTML = progressHtml + groupsHtml;
-
-        if (this.lessonMobileNav) {
-            const options = levels.map(level => {
-                const items = GYM_TRICKS
-                    .map((trick, index) => ({ trick, index }))
-                    .filter(item => item.trick.level === level);
-                if (!items.length) return '';
-                const optionList = items.map(({ trick, index }) => {
-                    const done = this.completedLessons.has(trick.id);
-                    return `<option value="${escapeHtml(trick.id)}"${index === this.lessonIndex ? ' selected' : ''}>${index + 1}. ${escapeHtml(trick.title)}${done ? ' ✓' : ''}</option>`;
-                }).join('');
-                return `<optgroup label="${escapeHtml(LEVEL_LABELS[level] || level)}">${optionList}</optgroup>`;
-            }).join('');
-            this.lessonMobileNav.innerHTML = `<label class="lesson-select-label" for="lesson-select">Lesson ${this.lessonIndex + 1} / ${total}</label>
-                <select id="lesson-select" class="lesson-select">${options}</select>`;
-        }
+        this.lessonNav.innerHTML = `<div class="lesson-progress-row">
+            <span class="lesson-progress-label">${doneCount} / ${total} ${escapeHtml(this.t('completedLabel'))}</span>
+            <div class="progress-track"><div class="progress-fill" style="width: ${total ? Math.round((doneCount / total) * 100) : 0}%"></div></div>
+        </div>
+        <div class="lesson-strip" role="tablist" aria-label="Lessons">${groupsHtml}</div>`;
     }
 
     renderLessonTheory(trick, index) {
@@ -497,14 +514,16 @@ class SudokuGame {
         const scenario = this.gymScenario || generateScenario(trick.id);
         const boardSpec = scenario.board;
         const state = this.quizState;
+        const wrongKeys = Object.keys(state.wrong || {}).filter(key => state.wrong[key]);
         const boardHtml = boardSpec
             ? this.renderDiagram(boardSpec, {
                 plain: true,
-                answers: scenario.answers || [],
-                wrong: state.wrong || [],
+                solution: scenario.solution || {},
+                entries: state.entries || {},
+                wrong: wrongKeys,
+                selected: state.selected,
                 solved: state.solved,
                 revealed: state.revealed,
-                revealValues: scenario.revealValues || {},
             })
             : '';
         const hints = scenario.hints || [];
@@ -515,22 +534,24 @@ class SudokuGame {
                 <span class="quiz-hint-text">${escapeHtml(this.pickLang(hint))}</span>
             </div>`).join('')}</div>`
             : '';
+        const explanation = this.pickLang(scenario.explain).replace(/^(Chính xác!|Correct!)\s*/i, '');
         let feedbackClass = '';
         let feedbackHtml = `<span class="quiz-feedback-title">${escapeHtml(this.t('quizChoose'))}</span>`;
         if (state.solved) {
             feedbackClass = ' success';
-            feedbackHtml = `<span class="quiz-feedback-title">${escapeHtml(this.t('quizCorrect'))}</span>${escapeHtml(this.pickLang(scenario.explain))}`;
+            feedbackHtml = `<span class="quiz-feedback-title">${escapeHtml(this.t('quizCorrect'))}</span> ${escapeHtml(explanation)}`;
             if (this.lessonIndex === GYM_TRICKS.length - 1) {
                 feedbackHtml += `<p class="quiz-all-done">${escapeHtml(this.t('allDone'))}</p>`;
             }
         } else if (state.revealed) {
             feedbackClass = ' revealed';
-            feedbackHtml = `<span class="quiz-feedback-title">${escapeHtml(this.t('quizRevealed'))}</span>${escapeHtml(this.pickLang(scenario.explain))}`;
-        } else if (state.wrong && state.wrong.length) {
+            feedbackHtml = `<span class="quiz-feedback-title">${escapeHtml(this.t('quizRevealed'))}</span> ${escapeHtml(explanation)}`;
+        } else if (state.feedback === 'wrong') {
             feedbackClass = ' error';
             feedbackHtml = `<span class="quiz-feedback-title">${escapeHtml(this.t('quizWrong'))}</span>`;
         }
         const locked = state.solved || state.revealed;
+        const numberPadHtml = `<div class="guided-number-pad" role="group" aria-label="Numbers">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(num => `<button class="guided-num-btn" type="button" data-number="${num}"${locked ? ' disabled' : ''}>${num}</button>`).join('')}</div>`;
         const nextAction = state.solved && this.lessonIndex < GYM_TRICKS.length - 1
             ? `<button class="quiz-action primary-action" type="button" data-action="next">${escapeHtml(this.t('nextLesson'))} →</button>`
             : '';
@@ -539,10 +560,12 @@ class SudokuGame {
             <h3 class="guided-title">Guided Play</h3>
             <p class="guided-prompt">${escapeHtml(this.pickLang(scenario.prompt))}</p>
             <div class="quiz-board">${boardHtml}</div>
+            ${numberPadHtml}
             ${hintsHtml}
             <div class="quiz-feedback${feedbackClass}" role="status" aria-live="polite">${feedbackHtml}</div>
             <div class="quiz-actions">
                 <button class="quiz-action" type="button" data-action="hint"${locked ? ' disabled' : ''}>${escapeHtml(this.t('hintAction'))}</button>
+                <button class="quiz-action" type="button" data-action="erase"${locked ? ' disabled' : ''}>${escapeHtml(this.t('eraseAction'))}</button>
                 <button class="quiz-action" type="button" data-action="reveal"${locked ? ' disabled' : ''}>${escapeHtml(this.t('showAnswer'))}</button>
                 <button class="quiz-action" type="button" data-action="new">${escapeHtml(this.t('newScenario'))}</button>
                 ${nextAction}
@@ -560,7 +583,7 @@ class SudokuGame {
     }
 
     renderGym() {
-        if (!this.lessonStage || !this.lessonSide || !GYM_TRICKS.length) return;
+        if (!this.lessonStage || !this.lessonNav || !GYM_TRICKS.length) return;
         if (this.lessonIndex < 0 || this.lessonIndex >= GYM_TRICKS.length) this.lessonIndex = 0;
         this.ensureGymScenario();
         const trick = this.getCurrentLesson();
@@ -573,39 +596,48 @@ class SudokuGame {
 
     renderDiagram(diagram, options = {}) {
         const plain = Boolean(options.plain);
-        const values = diagram.values || {};
+        const givenValues = diagram.values || {};
         const notes = diagram.notes || {};
         const hot = new Set(diagram.hot || []);
         const tint = new Set(diagram.tint || []);
         const warm = new Set(diagram.warm || []);
-        const answers = new Set(options.answers || []);
+        const solutionMap = options.solution || {};
+        const entries = options.entries || {};
         const wrong = new Set(options.wrong || []);
-        const revealValues = options.revealValues || {};
+        const selectedKey = options.selected || null;
         const showAnswer = plain && (options.solved || options.revealed);
+        const lockedGrid = plain && (options.solved || options.revealed);
         let cells = '';
 
         for (let r = 0; r < 9; r++) {
             for (let c = 0; c < 9; c++) {
-                const key = `${r},${c}`;
+                const cellKey = `${r},${c}`;
                 const classes = ['mini-cell'];
+                const given = givenValues[cellKey] !== undefined;
+                let displayValue = givenValues[cellKey];
                 if (plain) {
-                    classes.push('quiz-cell');
-                    if (showAnswer && answers.has(key)) classes.push('hot');
-                    if (wrong.has(key)) classes.push('wrong');
+                    if (given) classes.push('given');
+                    else classes.push('quiz-cell');
+                    if (selectedKey === cellKey) classes.push('selected');
+                    if (wrong.has(cellKey)) classes.push('wrong');
+                    if (showAnswer && solutionMap[cellKey] !== undefined) {
+                        displayValue = solutionMap[cellKey];
+                        classes.push('hot');
+                    } else if (!given && entries[cellKey] !== undefined) {
+                        displayValue = entries[cellKey];
+                    }
                 } else {
-                    if (tint.has(key)) classes.push('tint');
-                    if (warm.has(key)) classes.push('warm');
-                    if (hot.has(key)) classes.push('hot');
+                    if (tint.has(cellKey)) classes.push('tint');
+                    if (warm.has(cellKey)) classes.push('warm');
+                    if (hot.has(cellKey)) classes.push('hot');
                 }
                 let inner = '';
-                if (values[key] !== undefined) {
-                    inner = `<span class="mini-digit">${escapeHtml(String(values[key]))}</span>`;
-                } else if (plain && showAnswer && revealValues[key] !== undefined) {
-                    inner = `<span class="mini-digit">${escapeHtml(String(revealValues[key]))}</span>`;
-                } else if (notes[key]) {
-                    const spec = typeof notes[key] === 'string'
-                        ? { digits: notes[key], hot: '', elim: '' }
-                        : notes[key];
+                if (displayValue !== undefined) {
+                    inner = `<span class="mini-digit">${escapeHtml(String(displayValue))}</span>`;
+                } else if (notes[cellKey]) {
+                    const spec = typeof notes[cellKey] === 'string'
+                        ? { digits: notes[cellKey], hot: '', elim: '' }
+                        : notes[cellKey];
                     const digits = String(spec.digits || '').replace(/[^1-9]/g, '');
                     const hotDigits = String(spec.hot || '').replace(/[^1-9]/g, '');
                     const elimDigits = String(spec.elim || '').replace(/[^1-9]/g, '');
@@ -621,7 +653,7 @@ class SudokuGame {
                     noteHtml += '</span>';
                     inner = noteHtml;
                 }
-                const dataAttr = plain ? ` data-cell="${key}"` : '';
+                const dataAttr = plain && !given ? ` data-cell="${cellKey}"` : '';
                 cells += `<div class="${classes.join(' ')}"${dataAttr}>${inner}</div>`;
             }
         }
@@ -630,7 +662,7 @@ class SudokuGame {
             ? `<p class="mini-caption">${escapeHtml(this.pickLang(diagram.caption))}</p>`
             : '';
         const aria = plain ? '' : ' aria-hidden="true"';
-        return `<figure class="trick-diagram"><div class="mini-grid${plain ? ' quiz-grid' : ''}"${aria}>${cells}</div>${caption}</figure>`;
+        return `<figure class="trick-diagram"><div class="mini-grid${plain ? ` quiz-grid${lockedGrid ? ' locked' : ''}` : ''}"${aria}>${cells}</div>${caption}</figure>`;
     }
 
     renderAlmanac() {
@@ -721,27 +753,27 @@ class SudokuGame {
             btn.addEventListener('click', () => this.setLanguage(btn.dataset.lang));
         });
 
-        this.lessonSide.addEventListener('click', event => {
+        this.lessonNav.addEventListener('click', event => {
             const btn = event.target.closest('.lesson-nav-btn');
             if (!btn) return;
             this.openLesson(btn.dataset.lessonId);
         });
 
-        this.lessonMobileNav.addEventListener('change', event => {
-            const select = event.target.closest('#lesson-select');
-            if (!select) return;
-            this.openLesson(select.value);
-        });
-
         this.lessonStage.addEventListener('click', event => {
             const cell = event.target.closest('.quiz-cell');
             if (cell) {
-                this.handleQuizClick(cell.dataset.cell);
+                this.selectGuidedCell(cell.dataset.cell);
+                return;
+            }
+            const numberBtn = event.target.closest('.guided-num-btn');
+            if (numberBtn) {
+                this.handleGuidedNumber(Number(numberBtn.dataset.number));
                 return;
             }
             const action = event.target.closest('.quiz-action');
             if (!action || action.disabled) return;
             if (action.dataset.action === 'hint') this.showGymHint();
+            if (action.dataset.action === 'erase') this.eraseGuidedCell();
             if (action.dataset.action === 'reveal') this.revealQuiz();
             if (action.dataset.action === 'new') this.newGymScenario();
             if (action.dataset.action === 'next') this.goToLesson(this.lessonIndex + 1);
@@ -1641,6 +1673,14 @@ class SudokuGame {
                 if (this.modalDismissible) this.hideModal();
                 return;
             }
+            if (this.currentView === 'gym') {
+                if (this.quizState.selected) {
+                    this.quizState.selected = null;
+                    this.quizState.feedback = '';
+                    this.renderGym();
+                }
+                return;
+            }
             if (this.selected) {
                 this.selected = null;
                 this.renderBoard();
@@ -1649,6 +1689,18 @@ class SudokuGame {
         }
 
         if (this.modalOpen) return;
+        if (this.currentView === 'gym') {
+            if (event.ctrlKey || event.metaKey || event.altKey) return;
+            const key = event.key;
+            if (key >= '1' && key <= '9') {
+                event.preventDefault();
+                this.handleGuidedNumber(Number(key));
+            } else if (key === 'Backspace' || key === 'Delete' || key === '0') {
+                event.preventDefault();
+                this.eraseGuidedCell();
+            }
+            return;
+        }
         if (this.currentView !== 'play') return;
 
         if (event.ctrlKey || event.metaKey) {

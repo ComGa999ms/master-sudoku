@@ -37,7 +37,8 @@ Gym features:
 - Lesson sidebar grouped by level, completion checkmarks, and saved progress.
 - Mobile-friendly lesson selector.
 - **Theory panel** with an illustrative 9×9 diagram, **How it works**, **How to spot**, and **Notes**.
-- **Guided Play panel** with a freshly generated 9×9 scenario for every lesson (randomized digits, positions, and board symmetries), clickable answer cells, instant feedback, and **New scenario** to regenerate unlimited practice.
+- **Horizontal lesson bar** across the top for jumping between all 16 lessons, with completion progress and checkmarks.
+- **Guided Play panel** (large frame on the right) with a freshly generated 9×9 scenario for every lesson (randomized digits, positions, and board symmetries). Select a cell and enter digits with the on-screen 1–9 number pad or keyboard (`1`–`9`, `Backspace`/`Delete` to erase), just like the Play mode; feedback appears only after a number is entered, so selecting a cell never counts as a wrong answer. **New scenario** regenerates unlimited practice.
 - **Unlimited progressive hints**: the Hint button reveals one teaching hint at a time, then the full explanation; there is no hint counter in the Gym.
 - **Previous lesson** / **Next lesson** controls and a primary **Next lesson** button after solving, so learners can move continuously from one lesson to the next without leaving the Gym.
 
