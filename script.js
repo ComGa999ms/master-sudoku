@@ -373,8 +373,7 @@ class SudokuGame {
     applyInitialTheme() {
         let theme = storageGet(THEME_KEY);
         if (theme !== 'light' && theme !== 'dark') {
-            const prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
-            theme = prefersLight ? 'light' : 'dark';
+            theme = 'light';
         }
         this.setTheme(theme, false);
     }
@@ -383,7 +382,7 @@ class SudokuGame {
         this.theme = theme;
         document.documentElement.dataset.theme = theme;
         const meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', theme === 'dark' ? '#070912' : '#eef2ff');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#1b202b' : '#ffffff');
         if (persist) storageSet(THEME_KEY, theme);
     }
 
@@ -611,7 +610,9 @@ class SudokuGame {
         this.hintBtn.disabled = locked || this.hintsUsed >= MAX_HINTS;
         this.solveBtn.disabled = locked;
         this.pauseBtn.disabled = this.isSolved || this.isGameOver;
-        this.hintStateEl.textContent = `${MAX_HINTS - this.hintsUsed} left`;
+        const hintsLeft = MAX_HINTS - this.hintsUsed;
+        this.hintStateEl.textContent = String(hintsLeft);
+        this.hintBtn.title = `Hint (H) · ${hintsLeft} left`;
     }
 
     updateNotesButton() {
@@ -1256,7 +1257,7 @@ class SudokuGame {
         canvas.style.height = `${height}px`;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        const colors = ['#8b5cf6', '#22d3ee', '#34d399', '#fbbf24', '#f472b6', '#60a5fa'];
+        const colors = ['#5a7bc0', '#7091d5', '#bbdefb', '#009f27', '#f2c94c', '#e55c6c'];
         const particles = Array.from({ length: 150 }, () => ({
             x: Math.random() * width,
             y: -20 - Math.random() * height * 0.55,
