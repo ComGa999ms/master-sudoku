@@ -131,6 +131,7 @@ class SudokuGame {
         this.pauseOverlay = document.getElementById('pause-overlay');
         this.resumeBtn = document.getElementById('resume-btn');
         this.themeBtn = document.getElementById('theme-btn');
+        this.soundBtn = document.getElementById('sound-btn');
         this.newGameBtn = document.getElementById('new-game-btn');
         this.difficultyTabs = Array.from(document.querySelectorAll('.difficulty-tab'));
         this.scoreEl = document.getElementById('score');
@@ -233,7 +234,31 @@ class SudokuGame {
     }
 
     toggleTheme() {
+        this.playSound('click');
         this.setTheme(this.theme === 'dark' ? 'light' : 'dark');
+    }
+
+    playSound(name) {
+        if (window.SudokuSound) window.SudokuSound.play(name);
+    }
+
+    updateSoundUI(enabled) {
+        if (!this.soundBtn) return;
+        const isEnabled = enabled !== undefined
+            ? enabled
+            : (window.SudokuSound ? window.SudokuSound.isEnabled() : true);
+        this.soundBtn.classList.toggle('muted', !isEnabled);
+        this.soundBtn.setAttribute('aria-pressed', String(isEnabled));
+        const title = this.t(isEnabled ? 'soundOnTitle' : 'soundOffTitle');
+        this.soundBtn.title = title;
+        this.soundBtn.setAttribute('aria-label', title);
+    }
+
+    toggleSound() {
+        if (!window.SudokuSound) return;
+        const enabled = window.SudokuSound.toggle();
+        this.updateSoundUI(enabled);
+        this.showToast(this.t(enabled ? 'soundOnToast' : 'soundOffToast'));
     }
 
     /* ---------- Language, views, Gym, Almanac ---------- */
@@ -281,6 +306,7 @@ class SudokuGame {
             el.setAttribute('aria-label', text);
         });
         if (this.tipEl) this.tipEl.innerHTML = this.t('tip');
+        this.updateSoundUI();
         this.renderGym();
         this.renderAlmanac();
         if (this.solution) {
@@ -292,7 +318,7 @@ class SudokuGame {
     }
 
     switchView(view) {
-        if (!['play', 'gym', 'almanac'].includes(view) || this.currentView === view) return;
+        if (!['play', 'gym', 'almanac', 'donate'].includes(view) || this.currentView === view) return;
         if (this.currentView === 'play' && view !== 'play') {
             if (this.activeHint) {
                 this.activeHint = null;
@@ -342,6 +368,7 @@ class SudokuGame {
     newGymScenario() {
         const trick = this.getCurrentLesson();
         if (!trick) return;
+        this.playSound('click');
         this.gymScenario = generateScenario(trick.id);
         this.scenarioLessonId = trick.id;
         this.quizState = this.createQuizState();
@@ -350,6 +377,7 @@ class SudokuGame {
 
     showGymHint() {
         if (!this.gymScenario || this.quizState.solved || this.quizState.revealed) return;
+        this.playSound('hint');
         const hints = this.gymScenario.hints || [];
         if (this.quizState.hintStep < hints.length) {
             this.quizState.hintStep += 1;
@@ -448,6 +476,7 @@ class SudokuGame {
         const last = items[items.length - 1].index;
         const clamped = Math.max(first, Math.min(last, index));
         if (clamped === this.lessonIndex) return;
+        this.playSound('click');
         const scrollY = window.scrollY;
         this.lessonIndex = clamped;
         this.gymScenario = null;
@@ -460,6 +489,7 @@ class SudokuGame {
     selectGuidedCell(cellKey) {
         if (!this.gymScenario) return;
         if (this.quizState.solved || this.quizState.revealed) return;
+        this.playSound('select');
         this.quizState.selected = cellKey;
         this.quizState.feedback = '';
         this.renderGym();
@@ -471,6 +501,7 @@ class SudokuGame {
         if (!trick || !scenario) return;
         if (this.quizState.solved || this.quizState.revealed) return;
         if (!this.quizState.selected) {
+            this.playSound('click');
             this.showToast(this.t('selectCellFirst'));
             return;
         }
@@ -484,9 +515,11 @@ class SudokuGame {
             this.quizState.feedback = 'success';
             this.completedLessons.add(trick.id);
             this.saveGymProgress();
+            this.playSound('correct');
         } else {
             this.quizState.wrong[cellKey] = true;
             this.quizState.feedback = 'wrong';
+            this.playSound('wrong');
         }
         this.renderGym();
     }
@@ -494,6 +527,7 @@ class SudokuGame {
     eraseGuidedCell() {
         if (this.quizState.solved || this.quizState.revealed) return;
         if (!this.quizState.selected) return;
+        this.playSound('click');
         const cellKey = this.quizState.selected;
         delete this.quizState.entries[cellKey];
         delete this.quizState.wrong[cellKey];
@@ -503,6 +537,7 @@ class SudokuGame {
 
     revealQuiz() {
         if (this.quizState.solved) return;
+        this.playSound('click');
         this.quizState.revealed = true;
         this.quizState.entries = {};
         this.quizState.wrong = {};
@@ -829,6 +864,7 @@ class SudokuGame {
         this.difficultyTabs.forEach(tab => {
             tab.addEventListener('click', () => {
                 const nextDifficulty = tab.dataset.difficulty || 'easy';
+                this.playSound('select');
                 tab.classList.remove('just-selected');
                 void tab.offsetWidth;
                 tab.classList.add('just-selected');
@@ -860,6 +896,7 @@ class SudokuGame {
             const cell = event.target.closest('.cell');
             if (!cell || !this.gridEl.contains(cell)) return;
             if (this.isPaused || this.modalOpen) return;
+            this.playSound('select');
             this.selectCell(Number(cell.dataset.row), Number(cell.dataset.col));
         });
 
@@ -867,15 +904,34 @@ class SudokuGame {
             btn.addEventListener('click', () => this.handleNumber(Number(btn.dataset.number)));
         });
 
-        this.undoBtn.addEventListener('click', () => this.undo());
-        this.eraseBtn.addEventListener('click', () => this.erase());
-        this.notesBtn.addEventListener('click', () => this.toggleNotesMode());
+        this.undoBtn.addEventListener('click', () => {
+            this.playSound('click');
+            this.undo();
+        });
+        this.eraseBtn.addEventListener('click', () => {
+            this.playSound('click');
+            this.erase();
+        });
+        this.notesBtn.addEventListener('click', () => {
+            this.playSound('click');
+            this.toggleNotesMode();
+        });
         this.hintBtn.addEventListener('click', () => this.hint());
         this.hintNextBtn.addEventListener('click', () => this.advanceHint());
-        this.hintCloseBtn.addEventListener('click', () => this.closeHintWalkthrough());
-        this.solveBtn.addEventListener('click', () => this.promptSolve());
-        this.newGameBtn.addEventListener('click', () => this.newGame());
+        this.hintCloseBtn.addEventListener('click', () => {
+            this.playSound('click');
+            this.closeHintWalkthrough();
+        });
+        this.solveBtn.addEventListener('click', () => {
+            this.playSound('click');
+            this.promptSolve();
+        });
+        this.newGameBtn.addEventListener('click', () => {
+            this.playSound('click');
+            this.newGame();
+        });
         this.themeBtn.addEventListener('click', () => this.toggleTheme());
+        this.soundBtn.addEventListener('click', () => this.toggleSound());
         this.pauseBtn.addEventListener('click', () => this.togglePause());
         this.resumeBtn.addEventListener('click', () => this.togglePause(false));
 
@@ -886,16 +942,23 @@ class SudokuGame {
         });
 
         this.navTabs.forEach(tab => {
-            tab.addEventListener('click', () => this.switchView(tab.dataset.view));
+            tab.addEventListener('click', () => {
+                this.playSound('click');
+                this.switchView(tab.dataset.view);
+            });
         });
 
         this.langBtns.forEach(btn => {
-            btn.addEventListener('click', () => this.setLanguage(btn.dataset.lang));
+            btn.addEventListener('click', () => {
+                this.playSound('click');
+                this.setLanguage(btn.dataset.lang);
+            });
         });
 
         this.gymRoadmap.addEventListener('click', event => {
             const card = event.target.closest('.roadmap-card');
             if (!card) return;
+            this.playSound('select');
             this.selectGymLevel(card.dataset.level);
         });
 
@@ -1058,7 +1121,7 @@ class SudokuGame {
         const hintBlockers = hintStep && hintStep.blockers ? hintStep.blockers : null;
         const hintNotes = hintStep && hintStep.notes ? hintStep.notes : null;
         const hintPreview = hintStep && hintStep.preview ? hintStep.preview : null;
-        const hintFocus = hintStep && hintStep.focus ? hintStep.focus : 0;
+        const hintFocus = hintStep && typeof hintStep.focus === 'number' && hintStep.focus >= 0 ? hintStep.focus : -1;
         const hintAnswerIndex = hintStep && hintStep.answer && hintPreview
             ? Number(Object.keys(hintPreview)[0])
             : -1;
@@ -1207,6 +1270,7 @@ class SudokuGame {
 
     moveSelection(dRow, dCol) {
         if (this.isPaused || this.isGameOver) return;
+        this.playSound('select');
         if (!this.selected) {
             for (let r = 0; r < 9; r++) {
                 for (let c = 0; c < 9; c++) {
@@ -1250,6 +1314,7 @@ class SudokuGame {
 
         if (this.notesMode) {
             if (currentValue !== 0) return;
+            this.playSound('click');
             const bit = 1 << (num - 1);
             this.history.push({
                 type: 'note',
@@ -1292,10 +1357,12 @@ class SudokuGame {
             move.notesChanges = this.clearPeerNotes(row, col, num);
             this.animateCell(row, col, 'pop');
             this.flashCompletedSections(row, col);
+            this.playSound('correct');
         } else {
             this.mistakes++;
             this.score = Math.max(0, this.score - 5);
             this.animateCell(row, col, 'shake');
+            this.playSound('wrong');
         }
 
         this.history.push(move);
@@ -1459,6 +1526,7 @@ class SudokuGame {
             this.advanceHint();
             return;
         }
+        this.playSound('hint');
         const selectedIndex = this.selected ? this.selected.row * 9 + this.selected.col : null;
         const walkthrough = window.SUDOKU_HINT_ENGINE.buildHint({
             grid: this.grid,
@@ -1482,6 +1550,7 @@ class SudokuGame {
     advanceHint() {
         if (!this.activeHint) return;
         if (this.activeHint.stepIndex < this.activeHint.steps.length - 1) {
+            this.playSound('hint');
             this.activeHint.stepIndex++;
             this.renderAll();
         } else {
@@ -1520,6 +1589,7 @@ class SudokuGame {
         });
         this.selected = { row, col };
         this.activeHint = null;
+        this.playSound('correct');
         this.animateCell(row, col, 'pop');
         this.flashCompletedSections(row, col);
         this.renderAll();
@@ -1572,6 +1642,7 @@ class SudokuGame {
         }
 
         this.activeHint = null;
+        this.playSound('win');
         this.isSolved = true;
         this.selected = null;
         this.stopTimer();
@@ -1621,6 +1692,7 @@ class SudokuGame {
 
     gameOver() {
         if (this.isGameOver) return;
+        this.playSound('error');
         this.activeHint = null;
         this.isGameOver = true;
         this.stopTimer();
@@ -1653,6 +1725,7 @@ class SudokuGame {
         const next = typeof force === 'boolean' ? force : !this.isPaused;
         if (next === this.isPaused) return;
         this.isPaused = next;
+        this.playSound('pause');
         if (this.isPaused) {
             this.activeHint = null;
             this.stopTimer();
@@ -1810,6 +1883,7 @@ class SudokuGame {
             btn.className = action.variant === 'primary' ? 'primary' : 'ghost';
             btn.textContent = action.label;
             btn.addEventListener('click', () => {
+                this.playSound('click');
                 this.hideModal();
                 if (typeof action.onClick === 'function') action.onClick();
             });
@@ -1981,6 +2055,7 @@ class SudokuGame {
                 break;
             case 'n':
             case 'N':
+                this.playSound('click');
                 this.toggleNotesMode();
                 break;
             case 'h':

@@ -39,6 +39,7 @@
                 <button class="nav-tab active" type="button" data-view="play">Play</button>
                 <button class="nav-tab" type="button" data-view="gym">Gym</button>
                 <button class="nav-tab" type="button" data-view="almanac">Almanac</button>
+                <button class="nav-tab" type="button" data-view="donate">Donate</button>
             </nav>
 
             <div class="topbar-actions">
@@ -53,6 +54,18 @@
                     </svg>
                     <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                    </svg>
+                </button>
+                <button class="icon-btn" id="sound-btn" type="button" title="Sound" aria-label="Sound" aria-pressed="true">
+                    <svg class="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M11 5 6 9H3v6h3l5 4V5Z"/>
+                        <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+                        <path d="M18.5 5.5a9 9 0 0 1 0 13"/>
+                    </svg>
+                    <svg class="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M11 5 6 9H3v6h3l5 4V5Z"/>
+                        <path d="m16 9 5 5"/>
+                        <path d="m21 9-5 5"/>
                     </svg>
                 </button>
             </div>
@@ -211,6 +224,64 @@
             </div>
             <div class="almanac-body" id="almanac-body"></div>
         </section>
+
+        <section class="page-view" id="view-donate" hidden>
+            <div class="page-head">
+                <p class="eyebrow">Support</p>
+                <h2 class="page-title">Donate</h2>
+                <p class="page-lead" data-i18n="donateLead">If you enjoy this project, you can support it with a small donation.</p>
+            </div>
+            <div class="donate-layout">
+                <section class="donate-card">
+                    <h3 class="donate-card-title">Donate via MoMo / Vietcombank</h3>
+                    <p class="donate-desc" data-i18n="donateMethodsDesc">Scan the MoMo or Vietcombank QR code below to support the project.</p>
+                    <div class="donate-qr-grid">
+                        <div class="qr-card">
+                            <img class="qr-image" src="assets/img/momo-qr.jpg" alt="MoMo QR" loading="lazy">
+                            <h4 class="qr-title">MoMo</h4>
+                            <p class="qr-note" data-i18n="donateQrMomoNote">Scan the MoMo QR to support the project.</p>
+                        </div>
+                        <div class="qr-card">
+                            <img class="qr-image" src="assets/img/vietcombank-qr.jpg" alt="Vietcombank QR" loading="lazy">
+                            <h4 class="qr-title">Vietcombank</h4>
+                            <p class="qr-note" data-i18n="donateQrBankNote">Scan the Vietcombank QR to support the project.</p>
+                        </div>
+                    </div>
+                    <div class="donate-rule">
+                        <h4 class="donate-rule-title">Music Reward</h4>
+                        <p data-i18n="donateRuleText">Transfer 10k with the message "10k + Your Name" and your name will get a music feature on the website for 3 days.</p>
+                    </div>
+                </section>
+                <section class="donate-card">
+                    <h3 class="donate-card-title">Contact</h3>
+                    <div class="contact-links">
+                        <a class="contact-link" href="https://www.facebook.com/davisnguyen2309" target="_blank" rel="noopener noreferrer">
+                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <path d="M14 8h3V4h-3c-2.8 0-5 2.2-5 5v3H6v4h3v6h4v-6h3l1-4h-4V9c0-.6.4-1 1-1z"/>
+                            </svg>
+                            <span>Facebook</span>
+                            <em>@davisnguyen2309</em>
+                        </a>
+                        <a class="contact-link" href="https://github.com/ComGa999ms" target="_blank" rel="noopener noreferrer">
+                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2.17c-3.2.7-3.88-1.36-3.88-1.36-.53-1.34-1.29-1.7-1.29-1.7-1.06-.72.08-.71.08-.71 1.17.08 1.78 1.2 1.78 1.2 1.04 1.78 2.73 1.27 3.4.97.1-.76.4-1.27.74-1.56-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/>
+                            </svg>
+                            <span>GitHub</span>
+                            <em>@ComGa999ms</em>
+                        </a>
+                        <a class="contact-link" href="https://www.instagram.com/ndk2309_/" target="_blank" rel="noopener noreferrer">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="3" width="18" height="18" rx="5"/>
+                                <circle cx="12" cy="12" r="4"/>
+                                <circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/>
+                            </svg>
+                            <span>Instagram</span>
+                            <em>@ndk2309_</em>
+                        </a>
+                    </div>
+                </section>
+            </div>
+        </section>
     </main>
 
     <div class="modal-backdrop" id="modal-backdrop" hidden>
@@ -233,6 +304,7 @@
     <script src="assets/js/hint-engine.js"></script>
     <script src="assets/js/gym-generator.js"></script>
     <script src="assets/js/background.js"></script>
+    <script src="assets/js/sound.js"></script>
     <script src="assets/js/app.js"></script>
 </body>
 </html>

@@ -4,11 +4,12 @@ A browser-based **9×9 Sudoku** app with a clean Sudoku.com-inspired interface, 
 
 ## Overview
 
-The app has three sections:
+The app has four sections:
 
 - **Play** — a complete 9×9 Sudoku game with uniquely solvable puzzles, notes, hints, timer, scoring, and progress saving.
 - **Sudoku Gym** — 16 interactive lessons grouped into Basic, Intermediate, and Advanced. Each lesson places theory on one side and a dynamically generated practice scenario on the other, with unlimited progressive hints and saved progress.
 - **Sudoku Almanac** — a blog-style reference covering Sudoku history, mathematics, computer science, variants, a timeline, and linked sources for further reading.
+- **Donate** — MoMo and Vietcombank QR codes for supporting the project, a music reward note, and contact links for Facebook, Instagram, and GitHub.
 
 ## Gameplay Features
 
@@ -19,6 +20,7 @@ The app has three sections:
 - Score, mistake limit (3), personal best times per difficulty, progress bar, and remaining count per digit.
 - Automatic save/restore of the current game in `localStorage`.
 - Light and dark themes, persisted between visits.
+- Optional synthesized sound effects (Web Audio) with a speaker toggle next to the theme switch; the on/off choice is saved between visits.
 - Keyboard support and responsive mobile layout.
 - Bilingual interface with a **VI / EN** switch; section headings stay in English while body content translates.
 - Animated connected-particle background canvas (`assets/js/background.js`) that adapts to light/dark themes and pointer movement, plus soft hover, ripple, difficulty-select, correct-cell, and completed-section animations.
@@ -59,17 +61,23 @@ The Almanac is written as an engaging blog page:
 
 ```
 .
-├── index.html                  # App shell: header, Play / Gym / Almanac views, modal, canvas
+├── index.html                  # App shell: header, Play / Gym / Almanac / Donate views, modal, canvas
 ├── assets/
 │   ├── css/
-│   │   └── main.css            # Theme, layout, game board, Gym lessons, and Almanac styles
+│   │   └── main.css            # Theme, layout, game board, Gym, Almanac, and Donate styles
+│   ├── img/
+│   │   ├── momo-qr.jpg         # MoMo donation QR code
+│   │   └── vietcombank-qr.jpg  # Vietcombank donation QR code
 │   └── js/
 │       ├── i18n.js             # Bilingual UI strings (VI / EN)
 │       ├── data/
 │       │   ├── gym.js          # Lessons, glossary, and 9×9 theory diagrams
 │       │   └── almanac.js      # Blog sections, variants, timeline, and linked references
 │       ├── solver.js           # 9×9 solution generator and uniqueness counter
+│       ├── hint-engine.js      # 3-step reasoning walkthrough for Play hints
 │       ├── gym-generator.js    # Randomized scenario generator for every Gym lesson
+│       ├── background.js       # Theme-aware particle-network background canvas
+│       ├── sound.js            # Synthesized sound effects and mute preference
 │       └── app.js              # Game logic, i18n switching, views, Gym/Almanac rendering
 ├── archive/                    # Legacy experiments kept for reference; not loaded by the app
 └── README.md
